@@ -16,7 +16,7 @@
         "shadow": false,
         "title": "Fliq - Clock",
         "maximizable": false,
-        "resizable": false,
+        "resizable": true,
         "alwaysOnTop": true,
         "width": 300,
         "height": 150
