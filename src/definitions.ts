@@ -59,6 +59,7 @@ export const DATETIME_FORMATS: {format: string; output: string; description: str
 
 export const WEATHER_FORMATS: { key: string; example: string; description: string }[] = [
   { key: 'emoji', example: '🌤️', description: 'Weather icon only (e.g., sunny, cloudy)' },
+  { key: 'icon', example: '🌤️', description: 'Same as emoji' },
   { key: 'temp', example: '22°C', description: 'Current temperature only' },
   { key: 'tempEmoji', example: '🌤️ 22°C', description: 'Weather icon and temperature' },
   { key: 'feelsLike', example: '25°C', description: '"Feels like" temperature only' },
@@ -87,4 +88,59 @@ export const SLIDER_CONFIGS = {
   PADDING: { min: 0, max: 100, marks: [20, 50, 80], unit: "px" },
 };
 
+// Clock size multipliers (setting 'clockScale')
+export const SCALE_OPTIONS: { value: number; label: string }[] = [0.5, 1, 2, 3, 4]
+  .map(value => ({ value, label: `${value}×` }));
 
+export type ThemeColors = {
+  boxBackgroundColor: string; flipCardBackground: string;
+  clockTextColor: string; clockSeparatorColor: string; textColor: string;
+};
+export type Theme = { id: string; name: string; colors: ThemeColors; shade: number };
+const theme = (id: string, name: string, [box, card, digits, separator, text]: string[], shade = 0.25): Theme => ({
+  id, name, shade, colors: { boxBackgroundColor: box, flipCardBackground: card,
+    clockTextColor: digits, clockSeparatorColor: separator, textColor: text },
+});
+
+// Styling presets; keys of `colors` are the settings keys they write, `shade` writes 'flipShade'
+export const THEMES: Theme[] = [
+  theme('classic', 'Classic', ['#121212ab', '#171717ff', '#fafafaff', '#fafafaff', '#fafafaff']),
+  theme('white', 'White Tile', ['#e8e8e8e6', '#ffffffff', '#111111ff', '#111111ff', '#111111ff'], 0.08),
+  theme('glass', 'Glass', ['#00000000', '#171717e6', '#fafafaff', '#fafafaff', '#fafafaff']),
+  theme('midnight', 'Midnight', ['#0b1220cc', '#1a2436ff', '#e6edf7ff', '#8fa3c2ff', '#c9d4e6ff']),
+  theme('amber', 'Amber', ['#120d05cc', '#1c1408ff', '#ffb000ff', '#ffb000ff', '#ffcf66ff']),
+  theme('terminal', 'Terminal', ['#000000d9', '#0a0f0aff', '#39ff7aff', '#39ff7aff', '#39ff7aff']),
+];
+
+// Settings keys for import/export (localStorage keys used by atomWithStorage).
+// "autostart" is deliberately absent: the OS registration is the source of truth.
+export const SETTINGS_KEYS = [
+  "lang",
+  "hideInTaskbar",
+  "alwaysOnTop",
+  "textFont",
+  "textColor",
+  "format",
+  "seperatorString",
+  "clockPadding",
+  "clockTextColor",
+  "clockTextSize",
+  "clockSeparatorColor",
+  "flipCardBackground",
+  "flipcardRounded",
+  "boxBackgroundColor",
+  "boxRounded",
+  "secondRowEnabled",
+  "secondRowClockTextSize",
+  "secondRowFormat",
+  "secondRowGap",
+  "weatherLocation",
+  "weatherUnit",
+  "clockScale",
+  "flipShade",
+  "showBackground",
+  "dropShadow",
+  "weatherIcons",
+  "sideWeather",
+  "sideWeatherPosition",
+];

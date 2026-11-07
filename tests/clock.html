@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="UTF-8"></head><body><div id="root"></div><script type="module">
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import { Provider, createStore } from 'jotai';
+import FlipClock from '/src/pages/FlipClock.jsx';
+import { ATOMS } from '/src/pages/atoms.ts';
+import '/src/styles/styles.css';
+const store = createStore();
+store.set(ATOMS.SECOND_ROW_ENABLED, true);
+store.set(ATOMS.SECOND_ROW_TIME_FORMAT, '$TIME(dddd, DD.MM)');
+let format = '$FLIPTIME(HH:mm:ss)';
+let secondRowTimeFormat = '$TIME(dddd, DD.MM)';
+const root = ReactDOM.createRoot(document.getElementById('root'));
+function render() { root.render(React.createElement(Provider, { store }, React.createElement(FlipClock, { format, secondRowTimeFormat }))); }
+window.setClockSetting = (key, value) => { store.set(ATOMS[key], value); };
+window.setClockFormat = value => { format = value; render(); };
+window.unmountClock = () => root.unmount();
+render();
+</script></body></html>

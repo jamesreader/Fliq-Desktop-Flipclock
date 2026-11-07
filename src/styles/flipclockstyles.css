@@ -1,67 +1,143 @@
 :root {
-   --flipcard-bg-color: black;
-   --seperator-color: black;
-   --clock-text-color: white;
-   --clock-text-size: 15px;
-   --second-row-clock-text-size: 12px;
-   --flipcard-rounded: 0.3em;
-   --text-color: white,
-   --text-font: "Arial, sans-serif",
+  --flipcard-bg-color: #171717;
+  --seperator-color: white;
+  --clock-text-color: white;
+  --clock-text-size: 26px;
+  --second-row-clock-text-size: 12px;
+  --flipcard-rounded: .125em;
+  --text-color: white;
+  --text-font: Arial, sans-serif;
+  --flip-shade: .25;
 }
- 
- #flipclock-container {
-   display: flex;       
-   flex-direction: column;   
-   align-items: center; 
-   justify-content: center;
-   text-align: center;
-   width: fit-content;
-   height: fit-content;
- }
- 
-
-#flipclock {
-   display: inline-flex;
-   gap: 2px;
-   font-size: var(--clock-text-size);
+#flipclock-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: max-content;
+  height: max-content;
+  box-sizing: border-box;
+  line-height: normal; /* #root sets 0 so the window measures exactly the box */
 }
-
-#flipclock-second-row {
-   display: inline-flex;
-   gap: 2px;
-   font-size: var(--second-row-clock-text-size);
+#flipclock, #flipclock-second-row, .flip-segment {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clock-gap, 2px);
+  line-height: 1.4;
 }
-
-/* Settings For all other Text Elements */
+#flipclock { font-size: var(--clock-text-size); }
+#flipclock-main { display: inline-flex; align-items: center; gap: calc(var(--clock-text-size) * .3); }
+#flipclock-main > .side-weather { order: -1; }
+#flipclock-main.weather-right > .side-weather { order: 1; }
+.side-weather {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: .08em;
+  font-size: var(--clock-text-size); line-height: 1; color: var(--text-color); font-family: var(--text-font);
+}
+.side-weather .weather-icon { width: .85em; height: .85em; vertical-align: 0; }
+.side-weather-emoji { font-size: .7em; }
+.side-weather-temp { font-size: .36em; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#flipclock-second-row { font-size: var(--second-row-clock-text-size); }
 .normal-text-settings {
-   color: var(--text-color) !important; 
-   font-family: var(--text-font) !important;
+  color: var(--text-color);
+  font-family: var(--text-font);
+  white-space: pre;
+  display: inline-block;
+  unicode-bidi: plaintext;
+  font-variant-numeric: tabular-nums;
+}
+.weather-icon { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -.28em; overflow: visible; }
+.fixed-digit { display: inline-block; width: 1ch; text-align: center; }
+.tick-text-inline { color: var(--seperator-color); font-family: var(--text-font); white-space: pre; }
+.clock-character {
+  display: inline-block;
+  position: relative;
+  width: 1.125em;
+  height: 1.4em;
+  margin: 0 .0625em;
+  border-radius: var(--flipcard-rounded);
+  color: var(--clock-text-color);
+  font-family: var(--text-font);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  /* Short perspective relative to the card height = a pronounced 3D fall. */
+  perspective: 3.5em;
+  user-select: none;
+  /* Card thickness: a tight contact shadow plus a soft one below. */
+  box-shadow: 0 .03em .05em rgba(0,0,0,calc(var(--flip-shade) * 1.6)),
+    0 .08em .2em rgba(0,0,0,calc(var(--flip-shade) * 1.2));
+  --flip-duration: 560ms;
+}
+.flip-half {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 50%;
+  overflow: hidden;
+  background: var(--flipcard-bg-color);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flip-half > span { position: absolute; left: 0; width: 100%; height: 1.4em; line-height: 1.4em; }
+.flip-top { top: 0; border-radius: var(--flipcard-rounded) var(--flipcard-rounded) 0 0; }
+.flip-top > span { top: 0; }
+.flip-bottom { top: 50%; border-radius: 0 0 var(--flipcard-rounded) var(--flipcard-rounded); }
+.flip-bottom > span { top: -.7em; }
+/* Hinge: a darker seam and a short gradient under it. */
+.flip-bottom::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(rgba(0,0,0,var(--flip-shade)), transparent 35%);
+  border-top: 1px solid rgba(0,0,0,calc(var(--flip-shade) * 1.2));
+}
+/* Light on the top half: slightly brighter toward the top edge. */
+.flip-top::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(rgba(255,255,255,calc(var(--flip-shade) * .25)), transparent 60%);
+}
+/* Moving shadows: the falling flap darkens what it is about to cover and what it uncovers. */
+.flip-half::before {
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: #000; opacity: 0;
+}
+.flipping > .flip-top::before { animation: uncover var(--flip-duration) ease-out both; }
+.flipping > .flip-bottom::before { animation: cover var(--flip-duration) ease-in both; }
+/* Once the flap is past vertical it covers the old bottom; hide its glyph so the bounce can't reveal it. */
+.flipping > .flip-bottom > span { animation: hide-old var(--flip-duration) both; }
+
+/* The flap occupies the top half and rotates 180deg about the hinge (its bottom edge). */
+.flip-flap {
+  position: absolute; left: 0; top: 0; z-index: 3;
+  width: 100%; height: 50%;
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+  animation: flip-fall var(--flip-duration) both;
+}
+.flip-flap > .flip-half { top: 0; height: 100%; }
+/* Pre-rotated so it reads upright once the flap has fallen. */
+.flip-flap > .flap-back { transform: rotateX(180deg); }
+.flap-front::before { animation: face-away var(--flip-duration) ease-in both; }
+.flap-back::before { animation: face-toward var(--flip-duration) ease-out both; }
+
+/* Gravity: accelerate down, hit the stop, settle with a small bounce. */
+@keyframes flip-fall {
+  0% { transform: rotateX(0); animation-timing-function: cubic-bezier(.5, 0, .9, .55); }
+  78% { transform: rotateX(-180deg); animation-timing-function: ease-out; }
+  89% { transform: rotateX(-166deg); animation-timing-function: ease-in; }
+  100% { transform: rotateX(-180deg); }
+}
+@keyframes face-away { 0% { opacity: 0; } 45% { opacity: calc(var(--flip-shade) * 2.4); } 100% { opacity: calc(var(--flip-shade) * 2.4); } }
+@keyframes face-toward { 0%, 40% { opacity: calc(var(--flip-shade) * 2.4); } 78% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes uncover { 0% { opacity: calc(var(--flip-shade) * 2); } 45% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes hide-old { 0%, 49% { visibility: visible; } 50%, 100% { visibility: hidden; } }
+@keyframes cover { 0% { opacity: 0; } 70% { opacity: calc(var(--flip-shade) * 1.6); } 100% { opacity: calc(var(--flip-shade) * 1.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .flip-flap, .flip-half::before, .flipping > .flip-bottom > span { animation-duration: .001ms !important; }
 }
 
-/* Settings For Fliptime Seperators */
-.tick-text-inline {
-   color: var(--seperator-color) !important; 
-   font-family: var(--text-font) !important;
-}
-
-/* Settings For Fliptime Element */
-.tick-flip-panel {
-   color: var(--clock-text-color) !important;
-   font-family: var(--text-font) !important;
-}
-
-.tick {
-  font-family: arial,sans-serif;
-}
-
-.tick-flip {
-   font-family: 'Roboto', sans-serif !important; 
-}
-
-.tick-flip-panel {
-   background-color: var(--flipcard-bg-color) !important; 
-}
-
-.tick-flip {
-   border-radius: var(--flipcard-rounded) !important; 
+/* Optional "hover" shadow: follows the cards and text (or the panel when it is shown).
+   #flipclock-frame pads around the box so the window has room for the shadow. */
+#flipclock-frame { width: max-content; height: max-content; box-sizing: border-box; }
+#flipclock-frame.drop-shadow #flipclock-container {
+  filter: drop-shadow(0 calc(var(--shadow-unit) * .12) calc(var(--shadow-unit) * .18) rgba(0,0,0,.45))
+    drop-shadow(0 calc(var(--shadow-unit) * .03) calc(var(--shadow-unit) * .04) rgba(0,0,0,.35));
 }

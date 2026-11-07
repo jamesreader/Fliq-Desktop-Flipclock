@@ -1,33 +1,54 @@
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
-}
+use tauri::Manager;
 
-// Window definition for the styling menu
 #[tauri::command]
-async fn open_stylingmenu_window(app: tauri::AppHandle) {
-    let file_path: &str = "stylingMenu.html";
-
-    let _stylingmenu_window = tauri::WebviewWindowBuilder::new(
+async fn open_stylingmenu_window(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("Styling") {
+        if window.is_minimized().unwrap_or(false) {
+            window.unminimize().map_err(|error| error.to_string())?;
+        }
+        window.show().map_err(|error| error.to_string())?;
+        return window.set_focus().map_err(|error| error.to_string());
+    }
+    tauri::WebviewWindowBuilder::new(
         &app,
-        "Styling", /* the unique window label */
-        tauri::WebviewUrl::App(file_path.into()),
+        "Styling",
+        tauri::WebviewUrl::App("stylingMenu.html".into()),
     )
-    .inner_size(900.0, 500.0)
+    .inner_size(520.0, 680.0)
+    .min_inner_size(460.0, 520.0)
+    .prevent_overflow()
+    .center()
     .resizable(true)
-    .title("Styling")
+    .title("Fliq Settings")
     .build()
-    .unwrap();
+    .map(|_| ())
+    .map_err(|error| error.to_string())
 }
- 
-// Main Window
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_window_state::Builder::default().build())
-        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--flag1", "--flag2"])))
+        // Must be first: a second launch just brings the running clock forward.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }))
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(tauri_plugin_window_state::StateFlags::POSITION)
+                .build(),
+        )
+        .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(tauri_plugin_shell::init())
-        .invoke_handler(tauri::generate_handler![greet])
+        // The clock is the app: once it is gone (Exit, Alt+F4), quit instead of idling headless.
+        .on_window_event(|window, event| {
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+                window.app_handle().exit(0);
+            }
+        })
         .invoke_handler(tauri::generate_handler![open_stylingmenu_window])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

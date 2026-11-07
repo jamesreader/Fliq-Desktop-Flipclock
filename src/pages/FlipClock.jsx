@@ -1,13 +1,12 @@
-import Tick from "@pqina/flip";
-import "@pqina/flip/dist/flip.min.css";
-import "../styles/flipclockstyles.css";
-import React, { useEffect, useRef, useState } from "react";
-import { atomWithStorage } from "jotai/utils";
-import { useAtom } from "jotai";
-import { ATOMS } from "./atoms";
-import dayjs from "dayjs";
-
-// language imports:
+import '../styles/flipclockstyles.css';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import FlipCharacter from '../Flip';
+import { useAtomValue } from 'jotai';
+import { ATOMS } from './atoms';
+import dayjs from 'dayjs';
+import { nextSunEvent, parseTemplate, startClock, timestamp, weatherKind, WEATHER_EMOJI } from '../clock';
+import WeatherIcon from '../WeatherIcon';
+import useWeather from '../useWeather';
 import 'dayjs/locale/en';
 import 'dayjs/locale/de';
 import 'dayjs/locale/fr';
@@ -19,522 +18,134 @@ import 'dayjs/locale/ja';
 import 'dayjs/locale/sv';
 import 'dayjs/locale/pl';
 
-export default function FlipClock({ format, secondRowTimeFormat }) {
-  // State management using Jotai atoms
-  const [boxBgColor, setBoxBgColor] = useAtom(ATOMS.BOX_BACKGROUND);
-  const [boxRadius, setBoxRadius] = useAtom(ATOMS.BOX_RADIUS);
-  const [flipcardBg, setFlipcardBg] = useAtom(ATOMS.FLIPCARD_BACKGROUND);
-  const [clockTextColor, setClockTextColor] = useAtom(ATOMS.CLOCK_TEXT_COLOR);
-  const [clockTextSize, setClockTextSize] = useAtom(ATOMS.CLOCK_TEXT_SIZE);
-  const [clockSeparatorColor, setClockSeparatorColor] = useAtom(ATOMS.CLOCK_SEPARATOR_COLOR);
-  const [flipcardRadius, setFlipcardRadius] = useAtom(ATOMS.FLIPCARD_RADIUS);
-  const [clockPadding, setClockPadding] = useAtom(ATOMS.CLOCK_PADDING);
-  const [separatorString, setSeparatorString] = useAtom(ATOMS.SEPARATOR_STRING);
-  const [language, setLanguage] = useAtom(ATOMS.LANGUAGE);
-  dayjs.locale(language);
-
-  // Second row settings (if applicable)
-  const [secondRowEnabled, setSecondRowEnabled] = useAtom(ATOMS.SECOND_ROW_ENABLED);
-  const [secondRowClockTextSize, setSecondRowClockTextSize] = useAtom(ATOMS.SECOND_ROW_CLOCK_TEXT_SIZE);
-  const [secondRowGap, setSecondRowGap] = useAtom(ATOMS.SECOND_ROW_GAP);
-
-  // Text related settings
-  const [textFont, setTextFont] = useAtom(ATOMS.TEXT_FONT);
-  const [textColor, setTextColor] = useAtom(ATOMS.TEXT_COLOR);
-
-  // Weather related
-  const [weatherData, setWeatherData] = useAtom(ATOMS.WEATHER_DATA);
-  const [location, setLocation] = useAtom(ATOMS.WEATHER_LOCATION);
-  const [weatherUnit, setWeatherUnit] = useAtom(ATOMS.WEATHER_UNIT);
-  const [sunTimes, setSunTimes] = useAtom(ATOMS.SUN_TIMES);
-  
-  // Refs for Tick.js instance
-  const tickRef = useRef();
-  const [flipRoundingPX, setFlipRoundingPX] = useState(0);
-
-  // Checks if a character is a separator
-  function isSeparator(char) {
-    return separatorString.includes(char);
+function WeatherText({ field, snapshot, unit, now, language, icons }) {
+  const sun = snapshot?.sun;
+  const formatTime = value => Number.isFinite(timestamp(value))
+    ? new Date(value).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' }) : '–';
+  // Icon (or emoji) followed by text; the icon is dropped for the *_noemoji keys.
+  const mark = kind => icons ? <WeatherIcon kind={kind} /> : WEATHER_EMOJI[kind];
+  const withMark = (kind, text) => text == null ? mark(kind) : <>{mark(kind)}{' '}{text}</>;
+  const key = field.toLowerCase();
+  if (key.startsWith('sunrise')) return key === 'sunrise' ? withMark('sunrise', formatTime(sun?.sunrise)) : formatTime(sun?.sunrise);
+  if (key.startsWith('sunset')) return key === 'sunset' ? withMark('sunset', formatTime(sun?.sunset)) : formatTime(sun?.sunset);
+  if (key.startsWith('nextsun')) {
+    const event = nextSunEvent(sun, now);
+    if (!event) return '–';
+    return key === 'nextsun' ? withMark(event.kind, formatTime(event.time)) : formatTime(event.time);
   }
-
-  function parseTemplateString(template) {
-    const supportedTypes = ["TIME", "FLIPTIME", "TEXT", "WEATHER"];
-    const result = [];
-    const regex = /\$([A-Z]+)\(([^)]*)\)/g;
-
-    // console.log("Original template:", JSON.stringify(template)); // Debug
-
-    let match;
-    while ((match = regex.exec(template)) !== null) {
-      // console.log("Full match:", JSON.stringify(match[0])); // Debug
-      // console.log("Type:", JSON.stringify(match[1])); // Debug
-      // console.log("Value:", JSON.stringify(match[2])); // Debug
-
-      const [, type, value] = match;
-      if (supportedTypes.includes(type)) {
-        result.push({ type, value });
-      }
-    }
-
-    if (result.length === 0) {
-      // If no valid types found, treat the entire template as a TEXT type
-      result.push({ type: "TEXT", value: "Please update your Template String!" });
-    }
-
-    return result;
-  } 
-
-  const parsedTemplate = parseTemplateString(format);
-  const parsedSecondRowTemplate = parseTemplateString(secondRowTimeFormat);
-
-  function renderFlipClock(format, prefix, style) {
-    if(style === "flip") {
-      return dayjs()
-      .format(format)
-      .split("")
-      .map((char, index) =>
-        isSeparator(char) ? (
-          <span
-            key={`span${index}`}
-            data-key={`${prefix}${index}`}
-            className="tick-text-inline"
-            data-view="text"
-          >
-            {char}
-          </span>
-        ) : (
-          <span
-            key={`span${index}`}
-            data-key={`${prefix}${index}`}
-            data-transform="pad(0)"
-            data-view="flip"
-          >
-            {char}
-          </span>
-        )
-    );
-    }
-    else if(style === "text") {
-      return dayjs()
-      .format(format)
-      .split("")
-      .map((char, index) =>
-        <span
-            key={`span${index}`}
-            data-key={`${prefix}${index}`}
-            className="normal-text-settings"
-            data-view="text"
-          >
-            {char}
-          </span>
-    );
-    }
-  }
-
-  function getWeatherEmoji(descEn) {
-    const desc = descEn.toLowerCase();
-
-    let isDay = true; // default fallback
-
-    if (sunTimes && sunTimes.sunrise && sunTimes.sunset) {
-      const now = new Date();
-      isDay = now >= sunTimes.sunrise && now < sunTimes.sunset;
-    } else {
-      // fallback falls sunTimes nicht vorhanden: ca. 6-21 Uhr
-      const hour = new Date().getHours();
-      isDay = hour >= 6 && hour < 21;
-    }
-
-    if (desc.includes("sun") || desc.includes("clear")) {
-      return isDay ? "☀️" : "🌕";
-    }
-    if (desc.includes("partly cloudy")) {
-      return isDay ? "🌤️" : "☁️🌙"; 
-    }
-
-    if (desc.includes("cloud") || desc.includes("overcast")) return "☁️";
-    if (desc.includes("rain") || desc.includes("drizzle")) return "🌧️";
-    if (desc.includes("thunder") || desc.includes("storm")) return "⛈️";
-    if (desc.includes("snow") || desc.includes("blizzard")) return "❄️";
-    if (desc.includes("fog") || desc.includes("mist")) return "🌫️";
-    if (desc.includes("hail")) return "🌨️";
-
-    return "🌡️"; // fallback
-  }
-
-  useEffect(() => {
-    async function fetchWeather() {
-      try {
-        const res = await fetch(`https://wttr.in/${encodeURIComponent(location)}?format=j1&lang=${language}`);
-        const data = await res.json();
-
-        const current = data.current_condition?.[0];
-        const area = data.nearest_area?.[0];
-        if (!current || !area) {
-          console.error("Wetterdaten oder Bereich fehlen");
-          return;
-        }
-
-        // 2. Sonnenauf-/untergangsdaten von sunrise-sunset.org holen
-        const lat = area.latitude;
-        const lon = area.longitude;
-
-        const resSun = await fetch(
-          `https://api.sunrise-sunset.org/json?lat=${lat}&lng=${lon}&formatted=0`
-        );
-        const dataSun = await resSun.json();
-        //console.log("Sonnenzeiten:", dataSun);
-
-        if (dataSun.status !== "OK") {
-          console.error("Sonnenzeiten konnten nicht geladen werden");
-          setSunTimes(null);
-        } else {
-          const newSunTimes = {
-            sunrise: new Date(dataSun.results.sunrise),
-            sunset: new Date(dataSun.results.sunset),
-            // ggf. weitere Zeiten
-          };
-
-
-          let hasSuntimeChanged = true;
-
-          if (sunTimes?.sunrise && sunTimes?.sunset) {
-            const oldSunrise = new Date(sunTimes.sunrise);
-            const oldSunset = new Date(sunTimes.sunset);
-
-            hasSuntimeChanged =
-              oldSunrise.getTime() !== newSunTimes.sunrise.getTime() ||
-              oldSunset.getTime() !== newSunTimes.sunset.getTime();
-          }
-
-          if (hasSuntimeChanged) {
-            setSunTimes(newSunTimes);
-          }
-        }
-
-        const englishDesc = current.weatherDesc?.[0]?.value;
-        const translatedDesc = current[`lang_${language}`]?.[0]?.value;
-        const description = translatedDesc || englishDesc;
-
-        const isCelsius = weatherUnit === "C";
-        const temperatureValue = isCelsius ? current.temp_C : current.temp_F;
-        const feelsLikeValue = isCelsius ? current.FeelsLikeC : current.FeelsLikeF;
-        const temperature = `${temperatureValue} °${weatherUnit}`;
-        const feelsLikeTemperature = `${feelsLikeValue} °${weatherUnit}`;
-
-        const newWeatherData = {
-          temperature,
-          feelsLikeTemperature,
-          description,
-          emoji: getWeatherEmoji(englishDesc),
-        };
-
-        // Nur updaten, wenn sich etwas geändert hat
-        const hasChanged =
-          !weatherData ||
-          weatherData.temperature !== newWeatherData.temperature ||
-          weatherData.feelsLikeTemperature !== newWeatherData.feelsLikeTemperature ||
-          weatherData.description !== newWeatherData.description ||
-          weatherData.emoji !== newWeatherData.emoji;
-
-        if (hasChanged) {
-          setWeatherData(newWeatherData);
-        }
-
-      } catch (error) {
-        console.error("Wetter konnte nicht geladen werden:", error);
-      }
-    }
-
-    fetchWeather(); // Initial fetch
-
-    const intervalId = setInterval(fetchWeather, 60000); // alle 60 Sekunden
-
-    return () => clearInterval(intervalId);
-  }, [location, language]);
-
-function formatTime(date) {
-  console.log("formatTime called with:", date, "Type:", typeof date);
-
-  const d = date instanceof Date ? date : new Date(date);
-  if (isNaN(d)) return "–";
-
-  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (!snapshot) return 'Weather unavailable';
+  const current = snapshot.current;
+  const english = current.weatherDesc?.[0]?.value;
+  const desc = current[`lang_${language}`]?.[0]?.value || english || '–';
+  const kind = weatherKind(english, sun, now);
+  const temp = `${current[unit === 'C' ? 'temp_C' : 'temp_F'] ?? '–'} °${unit}`;
+  const feels = `${current[unit === 'C' ? 'FeelsLikeC' : 'FeelsLikeF'] ?? '–'} °${unit}`;
+  const views = {
+    emoji: () => withMark(kind), icon: () => withMark(kind), temp: () => temp, tempemoji: () => withMark(kind, temp),
+    feelslike: () => feels, feelslikeemoji: () => withMark(kind, feels), desc: () => desc, descemoji: () => withMark(kind, desc),
+    full: () => `${temp} – ${desc}`, fullemoji: () => withMark(kind, `${temp} – ${desc}`),
+  };
+  return (views[key] ?? views.fullemoji)();
 }
 
-  function getNextSunEvent(sunTimes) {
-    if (!sunTimes?.sunrise || !sunTimes?.sunset) return null;
+// Icon stacked over the temperature, sized from the main clock row.
+function SideWeather({ snapshot, unit, now, icons }) {
+  const current = snapshot?.current;
+  const english = current?.weatherDesc?.[0]?.value;
+  const kind = current ? weatherKind(english, snapshot.sun, now) : 'thermometer';
+  const temp = current?.[unit === 'C' ? 'temp_C' : 'temp_F'];
+  return <div className="side-weather" title={current ? english : 'Weather unavailable'}>
+    {icons ? <WeatherIcon kind={kind} label={english} /> : <span className="side-weather-emoji">{WEATHER_EMOJI[kind]}</span>}
+    <span className="side-weather-temp">{temp != null ? `${temp}°${unit}` : '–'}</span>
+  </div>;
+}
 
-    const now = new Date();
+// Each digit gets a fixed 1ch cell so proportional fonts don't change the line width every second.
+const stableDigits = text => text.split(/(\d)/).map((part, index) => index % 2
+  ? <span className="fixed-digit" key={index}>{part}</span> : part);
 
-    if (now < sunTimes.sunrise) {
-      return { type: "sunrise", time: sunTimes.sunrise, emoji: "🌅" };
-    } else if (now < sunTimes.sunset) {
-      return { type: "sunset", time: sunTimes.sunset, emoji: "🌇" };
-    } else {
-      // Wenn Sonnenuntergang schon vorbei, nächster Sonnenaufgang ist morgen – hier könntest du ggf. morgen berechnen
-      // Für einfachheit nehmen wir heute Sonnenaufgang als nächstes (kann man erweitern)
-      return { type: "sunrise", time: sunTimes.sunrise, emoji: "🌅" };
-    }
-  }
+export default function FlipClock({ format, secondRowTimeFormat }) {
+  const boxBgColor = useAtomValue(ATOMS.BOX_BACKGROUND);
+  const showBackground = useAtomValue(ATOMS.SHOW_BACKGROUND);
+  const dropShadow = useAtomValue(ATOMS.DROP_SHADOW);
+  const weatherIcons = useAtomValue(ATOMS.WEATHER_ICONS);
+  const sideWeather = useAtomValue(ATOMS.SIDE_WEATHER);
+  const sideWeatherPosition = useAtomValue(ATOMS.SIDE_WEATHER_POSITION);
+  const boxRadius = useAtomValue(ATOMS.BOX_RADIUS);
+  const flipcardBg = useAtomValue(ATOMS.FLIPCARD_BACKGROUND);
+  const clockTextColor = useAtomValue(ATOMS.CLOCK_TEXT_COLOR);
+  const clockTextSize = useAtomValue(ATOMS.CLOCK_TEXT_SIZE);
+  const clockSeparatorColor = useAtomValue(ATOMS.CLOCK_SEPARATOR_COLOR);
+  const flipcardRadius = useAtomValue(ATOMS.FLIPCARD_RADIUS);
+  const clockPadding = useAtomValue(ATOMS.CLOCK_PADDING);
+  const separatorString = useAtomValue(ATOMS.SEPARATOR_STRING);
+  const language = useAtomValue(ATOMS.LANGUAGE);
+  const secondRowEnabled = useAtomValue(ATOMS.SECOND_ROW_ENABLED);
+  const secondRowClockTextSize = useAtomValue(ATOMS.SECOND_ROW_CLOCK_TEXT_SIZE);
+  const secondRowGap = useAtomValue(ATOMS.SECOND_ROW_GAP);
+  const textFont = useAtomValue(ATOMS.TEXT_FONT);
+  const textColor = useAtomValue(ATOMS.TEXT_COLOR);
+  const location = useAtomValue(ATOMS.WEATHER_LOCATION);
+  const weatherUnit = useAtomValue(ATOMS.WEATHER_UNIT);
+  const scale = useAtomValue(ATOMS.CLOCK_SCALE);
+  const flipShade = useAtomValue(ATOMS.FLIP_SHADE);
+  const containerRef = useRef(null);
+  // Publish the box's shorter border-box side so the rounding % is relative to the box itself.
+  useLayoutEffect(() => {
+    const element = containerRef.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      const box = entry.borderBoxSize?.[0];
+      const side = box ? Math.min(box.inlineSize, box.blockSize) : Math.min(element.offsetWidth, element.offsetHeight);
+      element.style.setProperty('--box-min-side', `${side}px`);
+    });
+    observer.observe(element, { box: 'border-box' });
+    return () => observer.disconnect();
+  }, []);
+  const first = useMemo(() => parseTemplate(format), [format]);
+  const second = useMemo(() => secondRowEnabled ? parseTemplate(secondRowTimeFormat) : [], [secondRowEnabled, secondRowTimeFormat]);
+  const needsWeather = sideWeather || [...first, ...second].some(token => token.type === 'WEATHER');
+  const snapshot = useWeather(needsWeather, location, language);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => startClock(setNow), []);
+  const date = dayjs(now).locale(language);
 
-  // Function to render the flip clock
-  function renderLine(lineIndex) {
-    
-    var prefix;
-    var selectedTemplate;
-    if (lineIndex === 1) {
-      prefix = "fliqWord";
-      selectedTemplate = parsedTemplate;
-    } else if (lineIndex === 2) {
-      prefix = "2ndRowFliqWord";
-      selectedTemplate = parsedSecondRowTemplate;
-    }
-    //console.log("renderLine", lineIndex, "weatherData:", weatherData);
-    var timeKeyIndex = 0;
-    return selectedTemplate.map(({ type, value }, idx) => {
-      if (type === "FLIPTIME") {
-        timeKeyIndex++;
-        return renderFlipClock(value, `${prefix}${timeKeyIndex-1}Character`, "flip");
-      } else if (type === "TIME") {
-        timeKeyIndex++;
-        return renderFlipClock(value, `${prefix}${timeKeyIndex-1}Character`, "text");
-      } else if (type === "TEXT") {
-        return (
-          <span
-            className="normal-text-settings"
-            key={`text-${idx}`}
-            data-key={`text-${idx}`}
-            style={{
-              whiteSpace: "pre",       // Behält Leerzeichen bei
-              display: "inline-block", // Verhindert Zeilenumbrüche
-              unicodeBidi: "plaintext" // Bessere Behandlung von Leerzeichen
-            }}
-          >
-            {value}
-          </span>
-        );
-      } else if (type === "WEATHER") {
-        let display = null;
-
-        if (!weatherData) {
-        display = "Wetter wird geladen...";
-        } else {
-          switch (value.toLowerCase()) {
-            case "emoji":
-              display = `${weatherData.emoji}`;
-              break;
-            case "temp":
-              display = `${weatherData.temperature}`;
-              break;
-            case "tempemoji":
-              display = `${weatherData.emoji} ${weatherData.temperature}`;
-              break;
-            case "feelslike":
-              display = `${weatherData.feelsLikeTemperature}`;
-              break;
-            case "feelslikeemoji":
-              display = `${weatherData.emoji} ${weatherData.feelsLikeTemperature}`;
-              break;
-            case "desc":
-              display = `${weatherData.description}`;
-              break;
-            case "descemoji":
-              display = `${weatherData.emoji} ${weatherData.description}`;
-              break;
-            case "full":
-              display = `${weatherData.temperature} – ${weatherData.description}`;
-              break;
-            case "fullemoji":
-              display = `${weatherData.emoji} ${weatherData.temperature} – ${weatherData.description}`;
-              break;
-            // sunrise mit Emoji und Zeit
-            case "sunrise":
-              if (sunTimes?.sunrise) {
-                console.log("Sunrise time:", sunTimes.sunrise);
-                display = `🌅 ${formatTime(sunTimes.sunrise)}`;
-              } else {
-                display = "–";
-              }
-              break;
-            // sunrise ohne Emoji
-            case "sunrise_noemoji":
-              if (sunTimes?.sunrise) {
-                display = `${formatTime(sunTimes.sunrise)}`;
-              } else {
-                display = "–";
-              }
-              break;
-            // sunset mit Emoji und Zeit
-            case "sunset":
-              if (sunTimes?.sunset) {
-                display = `🌇 ${formatTime(sunTimes.sunset)}`;
-              } else {
-                display = "–";
-              }
-              break;
-            // sunset ohne Emoji
-            case "sunset_noemoji":
-              if (sunTimes?.sunset) {
-                display = `${formatTime(sunTimes.sunset)}`;
-              } else {
-                display = "–";
-              }
-              break;
-            // dynamisch: nächstes Ereignis mit Emoji und Zeit
-            case "nextsun":
-              const nextEvent = getNextSunEvent(sunTimes);
-              if (nextEvent) {
-                display = `${nextEvent.emoji} ${formatTime(nextEvent.time)}`;
-              } else {
-                display = "–";
-              }
-              break;
-            // dynamisch ohne Emoji
-            case "nextsun_noemoji":
-              const nextEventNoEmoji = getNextSunEvent(sunTimes);
-              if (nextEventNoEmoji) {
-                display = `${formatTime(nextEventNoEmoji.time)}`;
-              } else {
-                display = "–";
-              }
-              break;
-            default:
-              display = `${weatherData.emoji} ${weatherData.temperature} – ${weatherData.description}`;
-          }
-        }
-
-        return (
-          <span
-            className="normal-text-settings"
-            key={`weather-${idx}`}
-            data-key={`weather-${idx}`}
-            style={{
-              // fontFamily: "emoji, system-ui",
-              whiteSpace: "pre",       // Behält Leerzeichen bei
-              display: "inline-block", // Verhindert Zeilenumbrüche
-              // unicodeBidi: "plaintext" // Bessere Behandlung von Leerzeichen  
-            }}
-          >
-            {display}
-          </span>
-        );
+  function renderLine(tokens) {
+    return tokens.map(({ type, value }, index) => {
+      if (type === 'FLIPTIME') {
+        return <span className="flip-segment" key={`${index}-flip`}>
+          {[...date.format(value)].map((char, charIndex) => separatorString.includes(char)
+            ? <span className="tick-text-inline" key={`${charIndex}-text`}>{char}</span>
+            : <FlipCharacter key={`${charIndex}-flip`} value={char} />)}
+        </span>;
       }
+      return <span className="normal-text-settings" key={`${index}-${type}`}>
+        {type === 'TIME' ? stableDigits(date.format(value)) : type === 'TEXT' ? value :
+          <WeatherText field={value} snapshot={snapshot} unit={weatherUnit} now={now} language={language} icons={weatherIcons} />}
+      </span>;
     });
   }
 
-  // Effect to initialize Tick.js and update the clock every second
-  useEffect(() => {
-    // Initialize Tick.js instance
-    const tick = Tick.DOM.create(tickRef.current);
-    Tick.DOM.parse(document.body);
-    
-    // Update the clock every second
-    const intervalId = Tick.helper.interval(() => 
-    {
-      const values = {};
-      var timeKeyIndex = 0;
-      parsedTemplate.forEach(({ type, value }) => {
-        
-        if (type === "FLIPTIME") {
-          // Assign each character to a key for Tick.js
-          const currentDateTimeString = dayjs().format(value);
-          for (let i = 0; i < currentDateTimeString.length; i++) {
-            values[`fliqWord${timeKeyIndex}Character${i}`] = currentDateTimeString.charAt(i);
-          }
-          timeKeyIndex++;
-        } else if (type === "TIME") {
-          // Assign each character to a key for Tick.js
-          const currentDateTimeString = dayjs().format(value);
-          for (let i = 0; i < currentDateTimeString.length; i++) {
-            values[`fliqWord${timeKeyIndex}Character${i}`] = currentDateTimeString.charAt(i);
-          }
-          timeKeyIndex++;
-        }
-      });
-      timeKeyIndex = 0;
-      parsedSecondRowTemplate.forEach(({ type, value }) => {
-        if (type === "FLIPTIME") {
-          // Assign each character to a key for Tick.js
-          const currentDateTimeString = dayjs().format(value);
-          for (let i = 0; i < currentDateTimeString.length; i++) {
-            values[`2ndRowFliqWord${timeKeyIndex}Character${i}`] = currentDateTimeString.charAt(i);
-          }
-          timeKeyIndex++;
-        } else if (type === "TIME") {
-          // Assign each character to a key for Tick.js
-          const currentDateTimeString = dayjs().format(value);
-          for (let i = 0; i < currentDateTimeString.length; i++) {
-            values[`2ndRowFliqWord${timeKeyIndex}Character${i}`] = currentDateTimeString.charAt(i);
-          }
-          timeKeyIndex++;
-        }
-      });
-
-      tick.value = values;
-    });
-
-    // Cleanup function on unmount
-    return () => {
-      Tick.DOM.destroy(tickRef.current);
-      clearInterval(intervalId);
-    };
-  }, [format, secondRowTimeFormat]);
-
-  useEffect(() => {
-    setTimeout(() => {
-      const clock = document.querySelector("#flipclock");
-      if (clock) {
-        const rect = clock.getBoundingClientRect();
-        const minSide = Math.min(rect.width, rect.height);
-        setFlipRoundingPX((minSide * (flipcardRadius / 100)) / 2);
-      }
-    }, 0); 
-    setTimeout(() => {
-      const clock = document.querySelector("#flipclock-second-row");
-      if (clock) {
-        const rect = clock.getBoundingClientRect();
-        const minSide = Math.min(rect.width, rect.height);
-        setFlipRoundingPX((minSide * (flipcardRadius / 100)) / 2);
-      }
-    }, 0);
-  }, [flipcardRadius]);
-
-  return (
-    <div
-      id="flipclock-container"
-      style={{
-        padding: `${clockPadding}px`,
-        backgroundColor: boxBgColor,
-        borderRadius: `${boxRadius/2}vmin`,
-        "--flipcard-bg-color": flipcardBg,
-        "--clock-text-color": clockTextColor,
-        "--seperator-color": clockSeparatorColor,
-        "--flipcard-rounded": `${flipRoundingPX}px`,
-        "--clock-text-size": `${clockTextSize}px`,
-        "--second-row-clock-text-size": `${secondRowClockTextSize}px`,
-        "--text-color": textColor,
-        "--text-font": textFont,
-      }}
-    >
-      <div
-        ref={tickRef}
-        data-credits="false"
-        className="tick"
-      >
-        <div id="flipclock">
-          {renderLine(1)}
-        </div>
-        { secondRowEnabled &&
-        (
-          <div style={{ marginTop: secondRowGap }}>
-              <div id="flipclock-second-row">
-                {renderLine(2)}
-              </div>
-          </div>
-        )
-      }
+  // clockScale multiplies real px sizes (not transform/zoom) so the window measures the true box.
+  // Shadow room around the box so the window (sized to the frame) doesn't clip it.
+  const unit = clockTextSize * scale;
+  return <div id="flipclock-frame" className={dropShadow ? 'drop-shadow' : undefined} style={{
+    padding: dropShadow ? [.2, .3, .45].map(f => `${Math.round(unit * f * 10) / 10}px`).join(' ') : 0, '--shadow-unit': `${unit}px`,
+  }}>
+    <div id="flipclock-container" ref={containerRef} style={{
+      padding: `${clockPadding * scale}px`, backgroundColor: showBackground ? boxBgColor : 'transparent',
+      // 100% = pill: half the shorter side, measured by the observer above.
+      borderRadius: `calc(var(--box-min-side, 0px) * ${boxRadius / 200})`,
+      '--flipcard-bg-color': flipcardBg, '--clock-text-color': clockTextColor,
+      '--seperator-color': clockSeparatorColor, '--flipcard-rounded': `${flipcardRadius / 200}em`,
+      '--clock-text-size': `${clockTextSize * scale}px`, '--second-row-clock-text-size': `${secondRowClockTextSize * scale}px`,
+      '--text-color': textColor, '--text-font': textFont, '--flip-shade': flipShade, '--clock-gap': `${2 * scale}px`,
+    }}>
+      <div id="flipclock-main" className={sideWeatherPosition === 'right' ? 'weather-right' : undefined}>
+        <div id="flipclock">{renderLine(first)}</div>
+        {sideWeather && <SideWeather snapshot={snapshot} unit={weatherUnit} now={now} icons={weatherIcons} />}
       </div>
+      {secondRowEnabled && <div id="flipclock-second-row" style={{ marginTop: secondRowGap * scale }}>{renderLine(second)}</div>}
     </div>
-  );
+  </div>;
 }

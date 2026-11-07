@@ -30,7 +30,7 @@ Built with [React](https://reactjs.org/) and [Tauri v2](https://v2.tauri.app/), 
 
 - 🌤️ **Weather & Sun Data**  
   - Live weather info via [wttr.in](https://wttr.in)
-  - Sunrise and sunset times via [sunrisesunset.io](https://sunrisesunset.io/api/)
+  - Sunrise and sunset times via [sunrise-sunset.org](https://sunrise-sunset.org/api)
   - Updates automatically in the background
 
 - ⚙️ **Additional Settings**  
@@ -63,12 +63,11 @@ $FLIPTIME(HH:mm) $TEXT(—) $WEATHER(tempEmoji)
 
 Fliq is built on the shoulders of great open-source projects:
 
-- [pqina/flip](https://github.com/pqina/flip) – Lightweight JavaScript flip animations.
 - [Day.js](https://github.com/iamkun/dayjs) – Fast, modern alternative to Moment.js.
 - [Mantine](https://github.com/mantinedev/mantine) – Modern React UI components.
 - [Jotai](https://github.com/pmndrs/jotai) – Minimalist global state management.
 - [wttr.in](https://github.com/chubin/wttr.in) – Weather data via HTTP (no API key required).
-- [sunrisesunset.io](https://sunrisesunset.io/api/) – Free sunrise & sunset time API.
+- [sunrise-sunset.org](https://sunrise-sunset.org/api) – Free sunrise & sunset time API.
 
 ---
 
@@ -99,3 +98,17 @@ Feel free to [open an issue](https://github.com/Dav1d-Fn/Fliq-Desktop-Flipclock/
 ---
 
 Thank you for using Fliq 🙌 
+
+## Development and verification
+
+Requires Node.js 22.12+ (or a compatible newer LTS), Rust, and the Windows Tauri build prerequisites.
+
+- `npm ci` — install the locked frontend dependencies.
+- `npm test` — run settings, clock, renderer, and weather regression tests.
+- `npm run test:browser` — exercise the real renderer in installed Microsoft Edge, including midnight transitions and cleanup. Uses a temporary Vite server on port 1428.
+- `npm run build` — type-check and build both frontend windows.
+- `cargo build --release --locked --manifest-path src-tauri/Cargo.toml` — build the native executable after the frontend build.
+
+The clock uses CSS flip animations that run only when a character changes, with reduced-motion support. One owned wall-clock timer updates visible content and resynchronizes after time changes. Weather runs only for visible weather tokens, caches results for ten minutes, aborts obsolete requests, and retries failures after a minute. Settings imports are fully validated before writes; invalid saved settings fall back to defaults.
+
+Settings remain under the existing app identifier and localStorage keys. The former weather/sun cache entries are ignored; the new cache stores raw weather and numeric sun timestamps separately from preferences. Windows screensaver modes are not implemented yet.
