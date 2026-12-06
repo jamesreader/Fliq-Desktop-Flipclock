@@ -33,7 +33,7 @@ async function buildContextMenu(): Promise<ContextMenu> {
     action: () => store.set(ATOMS.SECOND_ROW_ENABLED, !store.get(ATOMS.SECOND_ROW_ENABLED)) });
   const weather = await CheckMenuItem.new({ text: 'Show Weather', checked: false,
     action: () => store.set(ATOMS.SIDE_WEATHER, !store.get(ATOMS.SIDE_WEATHER)) });
-  const startup = await CheckMenuItem.new({ text: 'Start with Windows', checked: false, action: () => { toggleAutostart().catch(report); } });
+  const startup = await CheckMenuItem.new({ text: 'Start on login', checked: false, action: () => { toggleAutostart().catch(report); } });
   const taskbar = await CheckMenuItem.new({ text: 'Hide in Taskbar', checked: false,
     action: () => store.set(ATOMS.HIDE_IN_TASKBAR, !store.get(ATOMS.HIDE_IN_TASKBAR)) });
   const top = await CheckMenuItem.new({ text: 'Always on Top', checked: false,
@@ -59,8 +59,8 @@ function App() {
 
   useEffect(() => {
     restoreStateCurrent(StateFlags.POSITION).catch(report);
-    // Self-heal: if the user turned start-with-Windows on but the Run entry has gone missing
-    // (installer upgrade, cleanup tool), put it back pointing at this exe.
+    // Self-heal: if the user turned start on login on but the OS entry has gone missing
+    // (installer upgrade, cleanup tool, moved binary), put it back pointing at this exe.
     isEnabled().then(async on => {
       if (!on && store.get(ATOMS.AUTOSTART)) {
         await enable();

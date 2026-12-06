@@ -46,7 +46,7 @@ export default function GeneralTab({ notify }: { notify: Notify }) {
       if (on) await enable(); else await disable();
       setAutostart(await isEnabled().catch(() => on));
     } catch {
-      notify('error', `Could not ${on ? 'enable' : 'disable'} start with Windows.`);
+      notify('error', `Could not ${on ? 'enable' : 'disable'} start on login.`);
     } finally {
       setAutostartBusy(false);
     }
@@ -83,12 +83,12 @@ export default function GeneralTab({ notify }: { notify: Notify }) {
       <Switch label="Hide in taskbar" checked={hideInTaskbar} onChange={event => setHideInTaskbar(event.currentTarget.checked)} />
       <Switch label="Lock position" description="The clock can't be dragged; right-click still works"
         checked={lockPosition} onChange={event => setLockPosition(event.currentTarget.checked)} />
-      <Switch label="Start with Windows" checked={autostart} disabled={autostartBusy}
+      <Switch label="Start on login" checked={autostart} disabled={autostartBusy}
         onChange={event => { void toggleAutostart(event.currentTarget.checked); }} />
     </Section>
 
     <Section title="Backup">
-      <Text size="xs" c="dimmed" mt={-4}>Save your settings to a file or load them from one. Start with Windows is not included.</Text>
+      <Text size="xs" c="dimmed" mt={-4}>Save your settings to a file or load them from one. Start on login is not included.</Text>
       <SimpleGrid cols={2} spacing="sm">
         <Button variant="default" leftSection={<IconDownload size={16} />} onClick={() => exportSettings(notify)}>Export settings</Button>
         <FileButton onChange={importSettings} accept="application/json,.json" resetRef={resetFile}>

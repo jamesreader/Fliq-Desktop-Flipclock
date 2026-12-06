@@ -27,6 +27,17 @@ async fn open_stylingmenu_window(app: tauri::AppHandle) -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Linux on Wayland: the compositor ignores a client's keep-above and saved position, which
+    // the clock depends on, so run through XWayland unless a GDK backend was chosen explicitly.
+    // Set here so every launch path (app menu, terminal, start on login) behaves the same.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("GDK_BACKEND").is_none()
+        && std::env::var_os("WAYLAND_DISPLAY").is_some()
+        && std::env::var_os("DISPLAY").is_some()
+    {
+        std::env::set_var("GDK_BACKEND", "x11");
+    }
+
     tauri::Builder::default()
         // Must be first: a second launch just brings the running clock forward.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
