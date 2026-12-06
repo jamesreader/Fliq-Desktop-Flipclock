@@ -21,7 +21,7 @@ async function toggleAutostart() {
   store.set(ATOMS.AUTOSTART, !on);
 }
 
-type ContextMenu = { menu: Menu; dateRow: CheckMenuItem; weather: CheckMenuItem; startup: CheckMenuItem; taskbar: CheckMenuItem; top: CheckMenuItem; sizes: CheckMenuItem[] };
+type ContextMenu = { menu: Menu; dateRow: CheckMenuItem; weather: CheckMenuItem; startup: CheckMenuItem; taskbar: CheckMenuItem; top: CheckMenuItem; lock: CheckMenuItem; sizes: CheckMenuItem[] };
 // Built once and reused; actions read the store at click time, never render-time closures.
 async function buildContextMenu(): Promise<ContextMenu> {
   const settings = await MenuItem.new({ text: 'Styling', action: () => { invoke('open_stylingmenu_window').catch(report); } });
@@ -33,18 +33,20 @@ async function buildContextMenu(): Promise<ContextMenu> {
     action: () => store.set(ATOMS.SECOND_ROW_ENABLED, !store.get(ATOMS.SECOND_ROW_ENABLED)) });
   const weather = await CheckMenuItem.new({ text: 'Show Weather', checked: false,
     action: () => store.set(ATOMS.SIDE_WEATHER, !store.get(ATOMS.SIDE_WEATHER)) });
-  const startup = await CheckMenuItem.new({ text: 'Autostart', checked: false, action: () => { toggleAutostart().catch(report); } });
+  const startup = await CheckMenuItem.new({ text: 'Start with Windows', checked: false, action: () => { toggleAutostart().catch(report); } });
   const taskbar = await CheckMenuItem.new({ text: 'Hide in Taskbar', checked: false,
     action: () => store.set(ATOMS.HIDE_IN_TASKBAR, !store.get(ATOMS.HIDE_IN_TASKBAR)) });
   const top = await CheckMenuItem.new({ text: 'Always on Top', checked: false,
     action: () => store.set(ATOMS.ALWAYS_ON_TOP, !store.get(ATOMS.ALWAYS_ON_TOP)) });
+  const lock = await CheckMenuItem.new({ text: 'Lock Position', checked: false,
+    action: () => store.set(ATOMS.LOCK_POSITION, !store.get(ATOMS.LOCK_POSITION)) });
   const exit = await MenuItem.new({ text: 'Exit', action: () => {
     // Closing the main window exits the app (lib.rs); save the position first.
     saveWindowState(StateFlags.POSITION).catch(report)
       .finally(() => { getCurrentWindow().close().catch(report); });
   } });
-  const menu = await Menu.new({ items: [settings, size, dateRow, weather, startup, taskbar, top, exit] });
-  return { menu, dateRow, weather, startup, taskbar, top, sizes };
+  const menu = await Menu.new({ items: [settings, size, dateRow, weather, startup, taskbar, top, lock, exit] });
+  return { menu, dateRow, weather, startup, taskbar, top, lock, sizes };
 }
 
 function App() {
@@ -57,7 +59,15 @@ function App() {
 
   useEffect(() => {
     restoreStateCurrent(StateFlags.POSITION).catch(report);
-    isEnabled().then(on => store.set(ATOMS.AUTOSTART, on)).catch(report);
+    // Self-heal: if the user turned start-with-Windows on but the Run entry has gone missing
+    // (installer upgrade, cleanup tool), put it back pointing at this exe.
+    isEnabled().then(async on => {
+      if (!on && store.get(ATOMS.AUTOSTART)) {
+        await enable();
+        on = await isEnabled();
+      }
+      store.set(ATOMS.AUTOSTART, on);
+    }).catch(report);
   }, []);
   useEffect(() => { getCurrentWindow().setSkipTaskbar(hideInTaskbar).catch(report); }, [hideInTaskbar]);
   useEffect(() => { getCurrentWindow().setAlwaysOnTop(alwaysOnTop).catch(report); }, [alwaysOnTop]);
@@ -145,8 +155,8 @@ function App() {
   }, []);
 
   useEffect(() => () => {
-    contextMenu.current?.then(({ menu, dateRow, weather, startup, taskbar, top, sizes }) => Promise.all(
-      [menu, dateRow, weather, startup, taskbar, top, ...sizes].map(resource => resource.close()))).catch(report);
+    contextMenu.current?.then(({ menu, dateRow, weather, startup, taskbar, top, lock, sizes }) => Promise.all(
+      [menu, dateRow, weather, startup, taskbar, top, lock, ...sizes].map(resource => resource.close()))).catch(report);
   }, []);
 
   async function openContextMenu(x: number, y: number) {
@@ -165,6 +175,7 @@ function App() {
         built.startup.setChecked(autostart),
         built.taskbar.setChecked(store.get(ATOMS.HIDE_IN_TASKBAR)),
         built.top.setChecked(store.get(ATOMS.ALWAYS_ON_TOP)),
+        built.lock.setChecked(store.get(ATOMS.LOCK_POSITION)),
         ...built.sizes.map((item, index) => item.setChecked(SCALE_OPTIONS[index].value === scale)),
       ]);
       await built.menu.popup(new LogicalPosition(x, y));
@@ -173,7 +184,9 @@ function App() {
     }
   }
   return <div id="maindiv"
-    onMouseDown={event => { if (event.button === 0) getCurrentWindow().startDragging().catch(report); }}
+    onMouseDown={event => {
+      if (event.button === 0 && !store.get(ATOMS.LOCK_POSITION)) getCurrentWindow().startDragging().catch(report);
+    }}
     onContextMenu={event => { event.preventDefault(); openContextMenu(event.clientX, event.clientY).catch(report); }}>
     <FlipClock format={format} secondRowTimeFormat={secondRowTimeFormat} />
   </div>;

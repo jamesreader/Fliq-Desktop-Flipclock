@@ -4,7 +4,7 @@ const numericRanges = {
   clockPadding: [0, 100], clockTextSize: [5, 100], flipcardRounded: [0, 100], boxRounded: [0, 100],
   secondRowClockTextSize: [5, 100], secondRowGap: [0, 100], flipShade: [0, 1],
 };
-const booleanKeys = new Set(['autostart', 'hideInTaskbar', 'alwaysOnTop', 'secondRowEnabled', 'showBackground', 'dropShadow', 'weatherIcons', 'sideWeather']);
+const booleanKeys = new Set(['autostart', 'hideInTaskbar', 'alwaysOnTop', 'lockPosition', 'secondRowEnabled', 'showBackground', 'dropShadow', 'weatherIcons', 'sideWeather']);
 const stringKeys = new Set(['textFont', 'textColor', 'format', 'seperatorString',
   'clockTextColor', 'clockSeparatorColor', 'flipCardBackground', 'boxBackgroundColor',
   'secondRowFormat', 'weatherLocation']);

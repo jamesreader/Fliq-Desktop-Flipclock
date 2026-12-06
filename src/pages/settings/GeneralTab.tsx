@@ -28,6 +28,7 @@ export default function GeneralTab({ notify }: { notify: Notify }) {
   const [font, setFont] = useAtom(ATOMS.TEXT_FONT);
   const [alwaysOnTop, setAlwaysOnTop] = useAtom(ATOMS.ALWAYS_ON_TOP);
   const [hideInTaskbar, setHideInTaskbar] = useAtom(ATOMS.HIDE_IN_TASKBAR);
+  const [lockPosition, setLockPosition] = useAtom(ATOMS.LOCK_POSITION);
   const [autostart, setAutostart] = useAtom(ATOMS.AUTOSTART);
   const [autostartBusy, setAutostartBusy] = useState(false);
   const [version, setVersion] = useState(packageVersion);
@@ -80,6 +81,8 @@ export default function GeneralTab({ notify }: { notify: Notify }) {
     <Section title="Window behavior">
       <Switch label="Always on top" checked={alwaysOnTop} onChange={event => setAlwaysOnTop(event.currentTarget.checked)} />
       <Switch label="Hide in taskbar" checked={hideInTaskbar} onChange={event => setHideInTaskbar(event.currentTarget.checked)} />
+      <Switch label="Lock position" description="The clock can't be dragged; right-click still works"
+        checked={lockPosition} onChange={event => setLockPosition(event.currentTarget.checked)} />
       <Switch label="Start with Windows" checked={autostart} disabled={autostartBusy}
         onChange={event => { void toggleAutostart(event.currentTarget.checked); }} />
     </Section>

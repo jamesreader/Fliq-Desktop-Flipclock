@@ -118,6 +118,7 @@ export const SETTINGS_KEYS = [
   "lang",
   "hideInTaskbar",
   "alwaysOnTop",
+  "lockPosition",
   "textFont",
   "textColor",
   "format",

@@ -7,6 +7,7 @@ export const DEFAULTS = {
   autostart: false,
   hideInTaskbar: true,
   alwaysOnTop: true,
+  lockPosition: false, // true = dragging the clock does nothing
   textFont: "Arial, sans-serif",
   textColor: "#fafafaff",
   format: "$FLIPTIME(HH:mm:ss)",
@@ -54,6 +55,7 @@ export const ATOMS = {
   AUTOSTART: setting("autostart"),
   HIDE_IN_TASKBAR: setting("hideInTaskbar"),
   ALWAYS_ON_TOP: setting("alwaysOnTop"),
+  LOCK_POSITION: setting("lockPosition"),
   TEXT_FONT: setting("textFont"),
   TEXT_COLOR: setting("textColor"),
   TIME_FORMAT: setting("format"),
