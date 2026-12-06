@@ -60,11 +60,19 @@ function SideWeather({ snapshot, unit, now, icons }) {
   </div>;
 }
 
+// Ripple: each card to the left of the rightmost one starts its flip this much later, like a carry.
+const RIPPLE_MS = 45;
+// The clock moved by more than this between ticks (sleep, a clock change): roll the digits to the new time.
+const JUMP_MS = 3000;
+const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 // Each digit gets a fixed 1ch cell so proportional fonts don't change the line width every second.
 const stableDigits = text => text.split(/(\d)/).map((part, index) => index % 2
   ? <span className="fixed-digit" key={index}>{part}</span> : part);
 
-export default function FlipClock({ format, secondRowTimeFormat }) {
+// ready: false while the window is still hidden. With roll on, the cards wait at zero and roll up
+// to the time once the clock is on screen.
+export default function FlipClock({ format, secondRowTimeFormat, ready = true }) {
   const boxBgColor = useAtomValue(ATOMS.BOX_BACKGROUND);
   const showBackground = useAtomValue(ATOMS.SHOW_BACKGROUND);
   const dropShadow = useAtomValue(ATOMS.DROP_SHADOW);
@@ -89,6 +97,10 @@ export default function FlipClock({ format, secondRowTimeFormat }) {
   const weatherUnit = useAtomValue(ATOMS.WEATHER_UNIT);
   const scale = useAtomValue(ATOMS.CLOCK_SCALE);
   const flipShade = useAtomValue(ATOMS.FLIP_SHADE);
+  const ripple = useAtomValue(ATOMS.FLIP_RIPPLE);
+  const rollSetting = useAtomValue(ATOMS.FLIP_ROLL);
+  const sound = useAtomValue(ATOMS.FLIP_SOUND);
+  const volume = useAtomValue(ATOMS.FLIP_VOLUME);
   const containerRef = useRef(null);
   // Publish the box's shorter border-box side so the rounding % is relative to the box itself.
   useLayoutEffect(() => {
@@ -109,14 +121,26 @@ export default function FlipClock({ format, secondRowTimeFormat }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => startClock(setNow), []);
   const date = dayjs(now).locale(language);
+  // Roll when the clock first appears (the cards roll up from zero) and when the time jumps.
+  const lastNow = useRef(null), wasReady = useRef(false);
+  const rolls = rollSetting && !reducedMotion();
+  const roll = rolls && ready && (!wasReady.current || (lastNow.current !== null && Math.abs(now - lastNow.current) > JUMP_MS));
+  const waiting = rolls && !ready;
+  useEffect(() => { lastNow.current = now; wasReady.current = ready; });
+  const flipVolume = sound ? volume : 0;
 
   function renderLine(tokens) {
+    // Cards are counted from the right of the line for the ripple.
+    const texts = tokens.map(({ type, value }) => type === 'FLIPTIME'
+      ? [...(waiting ? date.format(value).replace(/\d/g, '0') : date.format(value))] : null);
+    let cardsLeft = texts.flat().filter(char => char !== null && !separatorString.includes(char)).length;
     return tokens.map(({ type, value }, index) => {
       if (type === 'FLIPTIME') {
         return <span className="flip-segment" key={`${index}-flip`}>
-          {[...date.format(value)].map((char, charIndex) => separatorString.includes(char)
+          {texts[index].map((char, charIndex) => separatorString.includes(char)
             ? <span className="tick-text-inline" key={`${charIndex}-text`}>{char}</span>
-            : <FlipCharacter key={`${charIndex}-flip`} value={char} />)}
+            : <FlipCharacter key={`${charIndex}-flip`} value={char} roll={roll} volume={flipVolume}
+              delay={ripple ? --cardsLeft * RIPPLE_MS : 0} />)}
         </span>;
       }
       return <span className="normal-text-settings" key={`${index}-${type}`}>

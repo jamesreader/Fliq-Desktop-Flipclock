@@ -97,7 +97,49 @@ it('flips with one flap whose faces show the old top and the new bottom', () => 
   expect(card.querySelector('.flap-front').textContent).toBe('0');
   expect(card.querySelector('.flap-back').textContent).toBe('1');
   expect(card.querySelector(':scope > .flip-top').textContent).toBe('1');
-  expect(card.querySelector(':scope > .flip-bottom').textContent).toBe('0');
+  expect(card.querySelector(':scope > .flip-bottom > .old-glyph').textContent).toBe('0');
+  expect(card.querySelector(':scope > .flip-bottom > .new-glyph').textContent).toBe('1');
+});
+it('ripples a carry right to left', () => {
+  act(() => store.set(ATOMS.FLIP_ROLL, false));
+  vi.setSystemTime(new Date(2026, 8, 21, 12, 0, 59));
+  render('$FLIPTIME(mm:ss)');
+  vi.setSystemTime(new Date(2026, 8, 21, 12, 1, 0)); act(() => tick.update());
+  const delays = [...container.querySelectorAll('.clock-character')].map(card => card.style.getPropertyValue('--flip-delay'));
+  expect(delays).toEqual(['', '90ms', '45ms', '0ms']);
+});
+it('rolls digits up from zero at start, one fast step at a time, landing on the value', () => {
+  vi.setSystemTime(new Date(2026, 8, 21, 12, 0, 3));
+  render('$FLIPTIME(ss)');
+  const card = () => container.querySelectorAll('.clock-character')[1];
+  const steps = [];
+  for (let i = 0; i < 3; i++) {
+    steps.push([card().querySelector('.flap-front').textContent, card().querySelector('.flap-back').textContent,
+      card().style.getPropertyValue('--flip-duration')]);
+    act(() => vi.advanceTimersByTime(800)); // animationend never fires in jsdom: the fallback finishes each step
+  }
+  expect(steps).toEqual([['0', '1', '90ms'], ['1', '2', '90ms'], ['2', '3', '300ms']]);
+  expect(card().classList.contains('flipping')).toBe(false);
+  expect(card().querySelector(':scope > .flip-top').textContent).toBe('3');
+  expect(container.querySelectorAll('.clock-character')[0].classList.contains('flipping')).toBe(false);
+});
+it('holds the cards at zero until the clock is on screen, then rolls them up', () => {
+  vi.setSystemTime(new Date(2026, 8, 21, 12, 0, 2));
+  act(() => root.render(<Provider store={store}><FlipClock format="$FLIPTIME(ss)" secondRowTimeFormat="" ready={false} /></Provider>));
+  const card = () => container.querySelectorAll('.clock-character')[1];
+  expect(card().getAttribute('aria-label')).toBe('0');
+  expect(card().classList.contains('flipping')).toBe(false);
+  act(() => root.render(<Provider store={store}><FlipClock format="$FLIPTIME(ss)" secondRowTimeFormat="" ready /></Provider>));
+  expect(card().getAttribute('aria-label')).toBe('2');
+  expect(card().querySelector('.flap-back').textContent).toBe('1');
+  expect(card().style.getPropertyValue('--flip-duration')).toBe('90ms');
+});
+it('shows the time at once when rolling is off, even before the clock is on screen', () => {
+  act(() => store.set(ATOMS.FLIP_ROLL, false));
+  vi.setSystemTime(new Date(2026, 8, 21, 12, 0, 2));
+  act(() => root.render(<Provider store={store}><FlipClock format="$FLIPTIME(ss)" secondRowTimeFormat="" ready={false} /></Provider>));
+  expect(container.querySelectorAll('.clock-character')[1].getAttribute('aria-label')).toBe('2');
+  expect(container.querySelector('.flipping')).toBeNull();
 });
 it('draws a colorful icon for weather when icons are on, emoji when off', async () => {
   const { default: WeatherIcon } = await import('../src/WeatherIcon');

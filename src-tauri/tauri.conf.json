@@ -20,6 +20,7 @@
         "resizable": false,
         "skipTaskbar": true,
         "alwaysOnTop": true,
+        "visible": false,
         "width": 300,
         "height": 150
       }

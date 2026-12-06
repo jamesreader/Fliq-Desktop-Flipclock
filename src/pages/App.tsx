@@ -1,5 +1,5 @@
 import '../styles/styles.css';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import FlipClock from './FlipClock';
 import { invoke } from '@tauri-apps/api/core';
 import { LogicalPosition, getCurrentWindow, PhysicalSize } from '@tauri-apps/api/window';
@@ -56,9 +56,13 @@ function App() {
   const secondRowTimeFormat = useAtomValue(ATOMS.SECOND_ROW_TIME_FORMAT);
   const menuOpen = useRef(false);
   const contextMenu = useRef<Promise<ContextMenu> | null>(null);
+  // The window starts hidden (tauri.conf.json) and appears once it has its size and saved position,
+  // instead of popping up small in a corner and jumping into place.
+  const [ready, setReady] = useState(false);
+  const positioned = useRef<Promise<unknown>>(Promise.resolve());
 
   useEffect(() => {
-    restoreStateCurrent(StateFlags.POSITION).catch(report);
+    positioned.current = restoreStateCurrent(StateFlags.POSITION).catch(report);
     // Self-heal: if the user turned start on login on but the OS entry has gone missing
     // (installer upgrade, cleanup tool, moved binary), put it back pointing at this exe.
     isEnabled().then(async on => {
@@ -77,12 +81,21 @@ function App() {
     const container = document.getElementById('flipclock-frame');
     if (!container) return;
     const appWindow = getCurrentWindow();
-    let frame = 0;
+    let timer = 0;
     let disposed = false;
     let lastSize = '';
     let pending = false;
     let changed = false;
     let unlistenResized: (() => void) | undefined;
+    let revealed = false;
+    async function reveal() {
+      if (revealed || disposed) return;
+      revealed = true;
+      await positioned.current;
+      await appWindow.show().catch(report);
+      setReady(true);
+    }
+    const revealAnyway = setTimeout(() => { void reveal(); }, 2500);
     async function resize() {
       if (disposed) return;
       if (pending) { changed = true; return; }
@@ -98,6 +111,7 @@ function App() {
       try {
         await appWindow.setSize(new PhysicalSize(width, height));
         lastSize = size;
+        void reveal();
       } catch (error) { report(error); }
       finally {
         pending = false;
@@ -105,8 +119,9 @@ function App() {
       }
     }
     function schedule() {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => { void resize(); });
+      // A timer, not requestAnimationFrame: the window starts hidden, and rAF doesn't run until it shows.
+      clearTimeout(timer);
+      timer = window.setTimeout(() => { void resize(); }, 16);
     }
     // Border box, so padding changes resize the window too.
     const observer = new ResizeObserver(schedule);
@@ -131,7 +146,7 @@ function App() {
     watchRatio();
     schedule();
     return () => {
-      disposed = true; observer.disconnect(); cancelAnimationFrame(frame); unlistenResized?.();
+      disposed = true; observer.disconnect(); clearTimeout(timer); unlistenResized?.(); clearTimeout(revealAnyway);
       ratioQuery?.removeEventListener('change', onRatio);
     };
   }, []);
@@ -188,7 +203,7 @@ function App() {
       if (event.button === 0 && !store.get(ATOMS.LOCK_POSITION)) getCurrentWindow().startDragging().catch(report);
     }}
     onContextMenu={event => { event.preventDefault(); openContextMenu(event.clientX, event.clientY).catch(report); }}>
-    <FlipClock format={format} secondRowTimeFormat={secondRowTimeFormat} />
+    <FlipClock format={format} secondRowTimeFormat={secondRowTimeFormat} ready={ready} />
   </div>;
 }
 export default App;

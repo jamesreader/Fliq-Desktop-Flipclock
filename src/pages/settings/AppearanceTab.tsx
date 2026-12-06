@@ -33,6 +33,10 @@ export default function AppearanceTab() {
   const [shade, setShade] = useAtom(ATOMS.FLIP_SHADE);
   const [showBackground, setShowBackground] = useAtom(ATOMS.SHOW_BACKGROUND);
   const [dropShadow, setDropShadow] = useAtom(ATOMS.DROP_SHADOW);
+  const [ripple, setRipple] = useAtom(ATOMS.FLIP_RIPPLE);
+  const [roll, setRoll] = useAtom(ATOMS.FLIP_ROLL);
+  const [sound, setSound] = useAtom(ATOMS.FLIP_SOUND);
+  const [volume, setVolume] = useAtom(ATOMS.FLIP_VOLUME);
   const values = {
     boxBackgroundColor: useAtomValue(ATOMS.BOX_BACKGROUND), flipCardBackground: useAtomValue(ATOMS.FLIPCARD_BACKGROUND),
     clockTextColor: useAtomValue(ATOMS.CLOCK_TEXT_COLOR), clockSeparatorColor: useAtomValue(ATOMS.CLOCK_SEPARATOR_COLOR),
@@ -58,6 +62,16 @@ export default function AppearanceTab() {
         checked={showBackground} onChange={event => setShowBackground(event.currentTarget.checked)} />
       <Switch label="Drop shadow" description="The clock hovers above whatever is behind it"
         checked={dropShadow} onChange={event => setDropShadow(event.currentTarget.checked)} />
+    </Section>
+
+    <Section title="Motion and sound">
+      <Switch label="Ripple" description="Digits that change together flip right to left, like a carry"
+        checked={ripple} onChange={event => setRipple(event.currentTarget.checked)} />
+      <Switch label="Roll into place" description="At start, and when the time jumps, digits roll through to their value"
+        checked={roll} onChange={event => setRoll(event.currentTarget.checked)} />
+      <Switch label="Flip sound" description="A soft clack as each flap lands"
+        checked={sound} onChange={event => setSound(event.currentTarget.checked)} />
+      <SliderField label="Volume" value={Math.round(volume * 100)} onChange={value => setVolume(value / 100)} unit="%" disabled={!sound} />
     </Section>
 
     <Section title="Shape">

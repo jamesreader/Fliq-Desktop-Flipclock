@@ -33,6 +33,10 @@ export const DEFAULTS = {
   weatherIcons: true, // colorful drawn icons instead of emoji in $WEATHER
   sideWeather: true, // icon over temperature, beside the main clock row
   sideWeatherPosition: "left", // "left" | "right" of the main clock row
+  flipRipple: true, // digits that change together flip right to left, like a carry
+  flipRoll: true, // at start and after a time jump, digits roll through to their value
+  flipSound: false, // a synthesized clack when a flap lands
+  flipVolume: 0.5, // 0-1
 };
 export type SettingKey = keyof typeof DEFAULTS;
 
@@ -78,6 +82,10 @@ export const ATOMS = {
   FLIP_SHADE: setting("flipShade"),
   SHOW_BACKGROUND: setting("showBackground"),
   DROP_SHADOW: setting("dropShadow"),
+  FLIP_RIPPLE: setting("flipRipple"),
+  FLIP_ROLL: setting("flipRoll"),
+  FLIP_SOUND: setting("flipSound"),
+  FLIP_VOLUME: setting("flipVolume"),
   WEATHER_ICONS: setting("weatherIcons"),
   SIDE_WEATHER: setting("sideWeather"),
   SIDE_WEATHER_POSITION: setting("sideWeatherPosition"),

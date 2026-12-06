@@ -29,6 +29,7 @@
     "autostart:allow-is-enabled",
     "core:window:allow-set-skip-taskbar",
     "core:window:allow-set-size",
+    "core:window:allow-show",
     "core:window:allow-set-resizable",
     "core:window:allow-set-maximizable",
     "window-state:allow-restore-state",

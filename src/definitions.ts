@@ -110,6 +110,12 @@ export const THEMES: Theme[] = [
   theme('midnight', 'Midnight', ['#0b1220cc', '#1a2436ff', '#e6edf7ff', '#8fa3c2ff', '#c9d4e6ff']),
   theme('amber', 'Amber', ['#120d05cc', '#1c1408ff', '#ffb000ff', '#ffb000ff', '#ffcf66ff']),
   theme('terminal', 'Terminal', ['#000000d9', '#0a0f0aff', '#39ff7aff', '#39ff7aff', '#39ff7aff']),
+  // Cream stock and ink, like a printed desk calendar.
+  theme('paper', 'Paper', ['#e9e1cfe6', '#f6f1e6ff', '#2b2824ff', '#2b2824ff', '#3a3631ff'], 0.1),
+  // A 1970s bedside flip clock: espresso cards, cream figures, an orange case.
+  theme('seventies', 'Seventies', ['#b4501ad9', '#241b16ff', '#f3e6cbff', '#f08a3cff', '#f6dcc0ff'], 0.3),
+  // A station departures board: charcoal flaps, warm white figures, signal-yellow accents.
+  theme('departures', 'Departures', ['#0e0e0ed9', '#222222ff', '#f1efe6ff', '#f5c518ff', '#f5c518ff'], 0.3),
 ];
 
 // Settings keys for import/export (localStorage keys used by atomWithStorage).
@@ -144,4 +150,8 @@ export const SETTINGS_KEYS = [
   "weatherIcons",
   "sideWeather",
   "sideWeatherPosition",
+  "flipRipple",
+  "flipRoll",
+  "flipSound",
+  "flipVolume",
 ];

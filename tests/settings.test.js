@@ -43,8 +43,8 @@ describe('clock scale and shade settings', () => {
 describe('themes', () => {
   const hex = /^#[0-9a-f]{8}$/i;
   const luminance = color => [1, 3, 5].reduce((sum, i) => sum + parseInt(color.slice(i, i + 2), 16), 0) / 3;
-  it('defines six themes with 8-digit hex colors and a valid shade', () => {
-    expect(THEMES.map(theme => theme.id)).toEqual(['classic', 'white', 'glass', 'midnight', 'amber', 'terminal']);
+  it('defines nine themes with 8-digit hex colors and a valid shade', () => {
+    expect(THEMES.map(theme => theme.id)).toEqual(['classic', 'white', 'glass', 'midnight', 'amber', 'terminal', 'paper', 'seventies', 'departures']);
     THEMES.forEach(theme => {
       expect(Object.keys(theme.colors).sort()).toEqual(['boxBackgroundColor', 'clockSeparatorColor', 'clockTextColor', 'flipCardBackground', 'textColor']);
       Object.values(theme.colors).forEach(color => expect(color).toMatch(hex));
