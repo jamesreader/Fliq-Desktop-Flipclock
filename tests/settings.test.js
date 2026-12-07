@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { createStore } from 'jotai';
 import { validSetting, validateSettings } from '../src/settings';
-import { SCALE_OPTIONS, SETTINGS_KEYS, THEMES } from '../src/definitions';
+import { FINISHES, FINISH_GLYPH, SCALE_OPTIONS, SETTINGS_KEYS, THEMES } from '../src/definitions';
 import { ATOMS, DEFAULTS } from '../src/pages/atoms';
 import { activeThemeId, applyTheme, currentThemeValues, effectiveSettings, findTheme,
   parseSettingsFile, stepScale, themeValues, writeSettings } from '../src/settingsTools';
@@ -43,13 +43,20 @@ describe('clock scale and shade settings', () => {
 describe('themes', () => {
   const hex = /^#[0-9a-f]{8}$/i;
   const luminance = color => [1, 3, 5].reduce((sum, i) => sum + parseInt(color.slice(i, i + 2), 16), 0) / 3;
-  it('defines nine themes with 8-digit hex colors and a valid shade', () => {
-    expect(THEMES.map(theme => theme.id)).toEqual(['classic', 'white', 'glass', 'midnight', 'amber', 'terminal', 'paper', 'seventies', 'departures']);
+  it('defines nineteen themes with 8-digit hex colors, a valid shade and a finish', () => {
+    expect(THEMES.map(theme => theme.id)).toEqual(['classic', 'white', 'glass', 'midnight', 'amber', 'terminal', 'paper', 'seventies', 'departures',
+      'nixie', 'vfd', 'led', 'lcd', 'crt', 'matrix', 'synthwave', 'aurora', 'brutal', 'adder']);
     THEMES.forEach(theme => {
       expect(Object.keys(theme.colors).sort()).toEqual(['boxBackgroundColor', 'clockSeparatorColor', 'clockTextColor', 'flipCardBackground', 'textColor']);
       Object.values(theme.colors).forEach(color => expect(color).toMatch(hex));
       expect(validSetting('flipShade', theme.shade)).toBe(true);
+      expect(validSetting('flipFinish', theme.finish)).toBe(true);
     });
+  });
+  it('gives every finish a way to draw figures, and each new finish a theme', () => {
+    expect(Object.keys(FINISH_GLYPH).sort()).toEqual([...FINISHES].sort());
+    FINISHES.forEach(finish => expect(THEMES.some(theme => theme.finish === finish)).toBe(true));
+    expect(validSetting('flipFinish', 'chrome')).toBe(false);
   });
   it('white tile has a white card, dark digits and a lighter shade', () => {
     const white = THEMES.find(theme => theme.id === 'white');
@@ -58,7 +65,8 @@ describe('themes', () => {
     expect(white.shade).toBeLessThan(DEFAULTS.flipShade);
   });
   it('classic matches the current defaults', () => {
-    const defaults = { ...Object.fromEntries(Object.keys(THEMES[0].colors).map(key => [key, DEFAULTS[key]])), flipShade: DEFAULTS.flipShade };
+    const defaults = { ...Object.fromEntries(Object.keys(THEMES[0].colors).map(key => [key, DEFAULTS[key]])), flipShade: DEFAULTS.flipShade,
+      flipFinish: DEFAULTS.flipFinish };
     expect(activeThemeId(defaults)).toBe('classic');
   });
   it('matches the active theme case-insensitively, including the shade', () => {
@@ -66,6 +74,7 @@ describe('themes', () => {
     expect(findTheme({ ...white, clockTextColor: '#111111FF' })?.id).toBe('white');
     expect(activeThemeId({ ...white, flipShade: 0.25 })).toBe('custom');
     expect(activeThemeId({ ...white, textColor: '#123456ff' })).toBe('custom');
+    expect(activeThemeId({ ...white, flipFinish: 'nixie' })).toBe('custom');
   });
   it('applies a theme to the five color atoms and the shade', () => {
     const store = createStore();
@@ -73,6 +82,14 @@ describe('themes', () => {
     expect(store.get(ATOMS.CLOCK_TEXT_COLOR)).toBe('#ffb000ff');
     expect(store.get(ATOMS.FLIP_SHADE)).toBe(0.25);
     expect(activeThemeId(currentThemeValues(store))).toBe('amber');
+  });
+  it('applies a finish with its theme', () => {
+    const store = createStore();
+    applyTheme(THEMES.find(theme => theme.id === 'lcd'), store);
+    expect(store.get(ATOMS.FLIP_FINISH)).toBe('lcd');
+    expect(activeThemeId(currentThemeValues(store))).toBe('lcd');
+    applyTheme(THEMES[0], store);
+    expect(store.get(ATOMS.FLIP_FINISH)).toBe('plain');
   });
 });
 

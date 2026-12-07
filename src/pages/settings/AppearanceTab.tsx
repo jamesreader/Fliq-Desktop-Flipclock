@@ -1,31 +1,38 @@
-import { useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import { Accordion, Badge, Box, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text, UnstyledButton } from '@mantine/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { useAtom, useAtomValue } from 'jotai';
 import { ATOMS } from '../atoms';
-import { FLIP_VOICES, SCALE_OPTIONS, THEMES, type Theme } from '../../definitions';
+import { FINISH_GLYPH, FLIP_VOICES, SCALE_OPTIONS, THEMES, type Theme } from '../../definitions';
 import { previewFlap } from '../../flipSound';
+import { StaticCard } from '../../Flip';
+import { GlyphDefs } from '../../Glyph';
+import '../../styles/flipclockstyles.css';
+import '../../styles/finishes.css';
 import { activeThemeId, applyTheme, findTheme } from '../../settingsTools';
 import { AtomSlider, ColorField, Section, SliderField } from './controls';
 
 // A fixed "wallpaper" behind each preview so transparent boxes (Glass) still read.
 const WALLPAPER = 'linear-gradient(135deg, #6f8796 0%, #a7b8a8 100%)';
 
+// Each tile is two real cards in the theme's colors and finish, so fonts, glow and surfaces show as they will.
 function ThemeTile({ theme, active, showBackground }: { theme: Theme; active: boolean; showBackground: boolean }) {
-  const { colors, shade } = theme;
+  const { colors, shade, finish } = theme;
+  const glyph = FINISH_GLYPH[finish];
   return <UnstyledButton onClick={() => applyTheme(theme)} aria-pressed={active} aria-label={`${theme.name} theme`}
     style={{ borderRadius: 10, padding: 3,
       outline: active ? '2px solid var(--mantine-color-teal-filled)' : '1px solid var(--mantine-color-default-border)',
       outlineOffset: active ? 0 : -1 }}>
-    <Box style={{ height: 58, borderRadius: 7, background: WALLPAPER, display: 'grid', placeItems: 'center' }}>
-      <Box style={{ background: showBackground ? colors.boxBackgroundColor : 'transparent', padding: '5px 7px', borderRadius: 7 }}>
-        <Box style={{ position: 'relative', overflow: 'hidden', background: colors.flipCardBackground, color: colors.clockTextColor,
-          borderRadius: 4, padding: '1px 6px', font: '700 22px/1.15 Arial, sans-serif' }}>
-          12
-          <Box style={{ position: 'absolute', inset: '50% 0 0', background: `linear-gradient(rgba(0,0,0,${shade}), transparent 35%)`,
-            borderTop: `1px solid rgba(0,0,0,${shade * 1.2})` }} />
-        </Box>
+    <Box style={{ height: 56, borderRadius: 7, background: WALLPAPER, display: 'grid', placeItems: 'center' }}>
+      <Box className={`finish-${finish}${showBackground ? ' with-panel' : ''}`} style={{
+        backgroundColor: showBackground ? colors.boxBackgroundColor : 'transparent', padding: '4px 6px', borderRadius: 7,
+        display: 'inline-flex', fontSize: 21, lineHeight: 1.4,
+        '--flipcard-bg-color': colors.flipCardBackground, '--clock-text-color': colors.clockTextColor,
+        '--seperator-color': colors.clockSeparatorColor, '--text-color': colors.textColor, '--flip-shade': shade,
+        '--flipcard-rounded': '.16em', '--text-font': 'Arial, sans-serif',
+      } as CSSProperties}>
+        <StaticCard char="1" glyph={glyph} /><StaticCard char="2" glyph={glyph} />
       </Box>
     </Box>
     <Text size="xs" ta="center" mt={5} mb={2} fw={active ? 600 : 400} c={active ? undefined : 'dimmed'}>{theme.name}</Text>
@@ -95,14 +102,15 @@ export default function AppearanceTab() {
   const values = {
     boxBackgroundColor: useAtomValue(ATOMS.BOX_BACKGROUND), flipCardBackground: useAtomValue(ATOMS.FLIPCARD_BACKGROUND),
     clockTextColor: useAtomValue(ATOMS.CLOCK_TEXT_COLOR), clockSeparatorColor: useAtomValue(ATOMS.CLOCK_SEPARATOR_COLOR),
-    textColor: useAtomValue(ATOMS.TEXT_COLOR), flipShade: shade,
+    textColor: useAtomValue(ATOMS.TEXT_COLOR), flipShade: shade, flipFinish: useAtomValue(ATOMS.FLIP_FINISH),
   };
   const active = activeThemeId(values);
 
   return <Stack gap="lg">
+    <GlyphDefs />
     <Section title="Theme" right={<Badge variant="light" color={active === 'custom' ? 'gray' : 'teal'}>
       {findTheme(values)?.name ?? 'Custom'}</Badge>}>
-      <SimpleGrid cols={3} spacing="sm" verticalSpacing="sm">
+      <SimpleGrid cols={4} spacing="xs" verticalSpacing="xs">
         {THEMES.map(theme => <ThemeTile key={theme.id} theme={theme} active={theme.id === active} showBackground={showBackground} />)}
       </SimpleGrid>
     </Section>

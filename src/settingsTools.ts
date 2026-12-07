@@ -6,7 +6,7 @@ import { validSetting, validateSettings } from './settings';
 type Store = ReturnType<typeof getDefaultStore>;
 type Reader = Pick<Storage, 'getItem'>;
 type Writer = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
-export type ThemeValues = ThemeColors & { flipShade: number };
+export type ThemeValues = ThemeColors & { flipShade: number; flipFinish: string };
 
 const THEME_ATOMS = {
   boxBackgroundColor: ATOMS.BOX_BACKGROUND, flipCardBackground: ATOMS.FLIPCARD_BACKGROUND,
@@ -41,10 +41,10 @@ export function writeSettings(entries: [string, unknown][], storage: Writer = lo
   }
 }
 
-export const themeValues = (theme: Theme): ThemeValues => ({ ...theme.colors, flipShade: theme.shade });
+export const themeValues = (theme: Theme): ThemeValues => ({ ...theme.colors, flipShade: theme.shade, flipFinish: theme.finish });
 
 export function findTheme(values: ThemeValues): Theme | undefined {
-  return THEMES.find(theme => Math.abs(theme.shade - values.flipShade) < 0.001 &&
+  return THEMES.find(theme => Math.abs(theme.shade - values.flipShade) < 0.001 && theme.finish === values.flipFinish &&
     COLOR_KEYS.every(key => String(values[key]).toLowerCase() === theme.colors[key].toLowerCase()));
 }
 
@@ -52,12 +52,13 @@ export const activeThemeId = (values: ThemeValues) => findTheme(values)?.id ?? '
 
 export function currentThemeValues(store: Store = getDefaultStore()): ThemeValues {
   return { ...Object.fromEntries(COLOR_KEYS.map(key => [key, store.get(THEME_ATOMS[key])])) as ThemeColors,
-    flipShade: store.get(ATOMS.FLIP_SHADE) };
+    flipShade: store.get(ATOMS.FLIP_SHADE), flipFinish: store.get(ATOMS.FLIP_FINISH) };
 }
 
 export function applyTheme(theme: Theme, store: Store = getDefaultStore()) {
   COLOR_KEYS.forEach(key => store.set(THEME_ATOMS[key], theme.colors[key]));
   store.set(ATOMS.FLIP_SHADE, theme.shade);
+  store.set(ATOMS.FLIP_FINISH, theme.finish);
 }
 
 // Next clock scale in SCALE_OPTIONS order, clamped at both ends.

@@ -96,9 +96,19 @@ export type ThemeColors = {
   boxBackgroundColor: string; flipCardBackground: string;
   clockTextColor: string; clockSeparatorColor: string; textColor: string;
 };
-export type Theme = { id: string; name: string; colors: ThemeColors; shade: number };
-const theme = (id: string, name: string, [box, card, digits, separator, text]: string[], shade = 0.25): Theme => ({
-  id, name, shade, colors: { boxBackgroundColor: box, flipCardBackground: card,
+// A finish is everything about a style beyond its colors: the digit font and how the figures are drawn
+// (text, 7-segment or a 5x7 dot matrix), glow, card surface and panel (src/styles/finishes.css).
+export const FINISHES = ['plain', 'nixie', 'vfd', 'led', 'lcd', 'crt', 'matrix', 'synth', 'aurora', 'brutal', 'drum'] as const;
+export type Finish = typeof FINISHES[number];
+export const FINISH_GLYPH: Record<Finish, 'text' | 'segments' | 'dots' | 'cathodes'> = {
+  plain: 'text', nixie: 'cathodes', vfd: 'segments', led: 'segments', lcd: 'segments', crt: 'text',
+  matrix: 'dots', synth: 'text', aurora: 'text', brutal: 'text', drum: 'text',
+};
+
+export type Theme = { id: string; name: string; colors: ThemeColors; shade: number; finish: Finish };
+const theme = (id: string, name: string, [box, card, digits, separator, text]: string[], shade = 0.25,
+  finish: Finish = 'plain'): Theme => ({
+  id, name, shade, finish, colors: { boxBackgroundColor: box, flipCardBackground: card,
     clockTextColor: digits, clockSeparatorColor: separator, textColor: text },
 });
 
@@ -116,6 +126,27 @@ export const THEMES: Theme[] = [
   theme('seventies', 'Seventies', ['#b4501ad9', '#241b16ff', '#f3e6cbff', '#f08a3cff', '#f6dcc0ff'], 0.3),
   // A station departures board: charcoal flaps, warm white figures, signal-yellow accents.
   theme('departures', 'Departures', ['#0e0e0ed9', '#222222ff', '#f1efe6ff', '#f5c518ff', '#f5c518ff'], 0.3),
+  // After Sextant's machines and moods: each brings its own finish.
+  // Walnut and brass; glowing orange cathodes behind smoked glass.
+  theme('nixie', 'Nixie', ['#3a2414e6', '#120c08ff', '#ffb347ff', '#ff9a3cff', '#f3e3c3ff'], 0.2, 'nixie'),
+  // A 1970s desk machine: cyan vacuum-fluorescent segments behind a fine grid.
+  theme('vfd', 'Desk VFD', ['#3a2a20e6', '#06110fff', '#8dffe8ff', '#8dffe8ff', '#cfeee6ff'], 0.15, 'vfd'),
+  // A pocket calculator's red LEDs under bubble lenses, in brushed aluminium.
+  theme('led', 'Bubble LED', ['#b9bec4e6', '#0c0707ff', '#ff3b2aff', '#ff3b2aff', '#f0f0f0ff'], 0.15, 'led'),
+  // Champagne plastic around a solar LCD: dark segments with their faint unlit ghosts.
+  theme('lcd', 'Solar LCD', ['#d6d0c2e6', '#b5c29cff', '#18200fff', '#18200fff', '#2b2a26ff'], 0.08, 'lcd'),
+  // A green-screen terminal: scanlines and phosphor bloom.
+  theme('crt', 'Phosphor', ['#d9d2c0e6', '#06130aff', '#7dff9aff', '#7dff9aff', '#7dff9aff'], 0.2, 'crt'),
+  // A graphing calculator's pixel grid, every dot visible.
+  theme('matrix', 'Dot Matrix', ['#2b3240e6', '#a7b39aff', '#1b2433ff', '#1b2433ff', '#e6ebf2ff'], 0.08, 'matrix'),
+  // Neon horizon and a striped sun, 1986 forever.
+  theme('synthwave', 'Synthwave', ['#1b0638d9', '#1a0730ff', '#fff4feff', '#ff2bd6ff', '#2de2e6ff'], 0.25, 'synth'),
+  // Northern lights drifting through frosted cards.
+  theme('aurora', 'Aurora', ['#0a1024d9', '#14305cff', '#f3f7ffff', '#7ef0dcff', '#c7d2feff'], 0.2, 'aurora'),
+  // Hard edges, loud colors, zero chill.
+  theme('brutal', 'Brutal', ['#ffd23fff', '#ffffffff', '#0b0b0bff', '#0b0b0bff', '#0b0b0bff'], 0.1, 'brutal'),
+  // Green enamel and brass around cream number wheels.
+  theme('adder', 'Adding Machine', ['#1f3b2de6', '#efe7d0ff', '#1c1a16ff', '#e9d9a8ff', '#efe7d0ff'], 0.2, 'drum'),
 ];
 
 // Settings keys for import/export (localStorage keys used by atomWithStorage).
@@ -155,6 +186,7 @@ export const SETTINGS_KEYS = [
   "flipSound",
   "flipVolume",
   "flipVoice",
+  "flipFinish",
 ];
 
 // Flip sound voices (synthesized in flipVoices.js), in the order the settings show them.

@@ -2,6 +2,9 @@ import '../styles/flipclockstyles.css';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import FlipCharacter from '../Flip';
 import { routeSound } from '../flipSound';
+import { GlyphDefs } from '../Glyph';
+import { FINISH_GLYPH } from '../definitions';
+import '../styles/finishes.css';
 import { useAtomValue } from 'jotai';
 import { ATOMS } from './atoms';
 import dayjs from 'dayjs';
@@ -103,6 +106,8 @@ export default function FlipClock({ format, secondRowTimeFormat, ready = true })
   const sound = useAtomValue(ATOMS.FLIP_SOUND);
   const volume = useAtomValue(ATOMS.FLIP_VOLUME);
   const voice = useAtomValue(ATOMS.FLIP_VOICE);
+  const finish = useAtomValue(ATOMS.FLIP_FINISH);
+  const glyph = FINISH_GLYPH[finish] ?? 'text';
   const output = useAtomValue(ATOMS.FLIP_OUTPUT);
   // Opens (or closes) the sound output ahead of the first flip, so nothing has to wake up for it.
   useEffect(() => { routeSound(sound, output); }, [sound, output]);
@@ -144,7 +149,7 @@ export default function FlipClock({ format, secondRowTimeFormat, ready = true })
         return <span className="flip-segment" key={`${index}-flip`}>
           {texts[index].map((char, charIndex) => separatorString.includes(char)
             ? <span className="tick-text-inline" key={`${charIndex}-text`}>{char}</span>
-            : <FlipCharacter key={`${charIndex}-flip`} value={char} roll={roll} volume={flipVolume} voice={voice}
+            : <FlipCharacter key={`${charIndex}-flip`} value={char} roll={roll} volume={flipVolume} voice={voice} glyph={glyph}
               delay={ripple ? --cardsLeft * RIPPLE_MS : 0} />)}
         </span>;
       }
@@ -161,7 +166,8 @@ export default function FlipClock({ format, secondRowTimeFormat, ready = true })
   return <div id="flipclock-frame" className={dropShadow ? 'drop-shadow' : undefined} style={{
     padding: dropShadow ? [.2, .3, .45].map(f => `${Math.round(unit * f * 10) / 10}px`).join(' ') : 0, '--shadow-unit': `${unit}px`,
   }}>
-    <div id="flipclock-container" ref={containerRef} style={{
+    <GlyphDefs />
+    <div id="flipclock-container" ref={containerRef} className={`finish-${finish}${showBackground ? ' with-panel' : ''}`} style={{
       padding: `${clockPadding * scale}px`, backgroundColor: showBackground ? boxBgColor : 'transparent',
       // 100% = pill: half the shorter side, measured by the observer above.
       borderRadius: `calc(var(--box-min-side, 0px) * ${boxRadius / 200})`,

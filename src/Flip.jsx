@@ -1,5 +1,6 @@
 import { memo, useEffect, useState } from 'react';
 import { flapSound } from './flipSound';
+import Glyph from './Glyph';
 
 const DIGITS = '0123456789';
 const isDigit = char => char.length === 1 && DIGITS.includes(char);
@@ -28,8 +29,9 @@ function initial(value, roll) {
 }
 
 // One split-flap card. roll: digits roll through to a new value; delay: ms before the flip starts (ripple);
-// volume: flap sound level, 0 = silent; voice: which sound (FLIP_VOICES).
-export default memo(function Flip({ value, roll = false, delay = 0, volume = 0, voice }) {
+// volume: flap sound level, 0 = silent; voice: which sound (FLIP_VOICES); glyph: how figures are drawn
+// (FINISH_GLYPH).
+export default memo(function Flip({ value, roll = false, delay = 0, volume = 0, voice, glyph = 'text' }) {
   const [state, setState] = useState(() => initial(value, roll));
   const next = advance(state, value, roll);
   if (next !== state) setState(next);
@@ -45,16 +47,24 @@ export default memo(function Flip({ value, roll = false, delay = 0, volume = 0, 
   }, [state.revision]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const half = (position, content, extra = '') => <span className={`flip-half flip-${position} ${extra}`} aria-hidden="true">{content}</span>;
+  const draw = char => <Glyph char={char} mode={glyph} />;
   return <span className={`clock-character${state.animating ? ' flipping' : ''}`} role="img" aria-label={value}
     style={state.animating ? { '--flip-duration': `${ms}ms`, '--flip-delay': `${wait}ms` } : undefined}>
-    {half('top', <span>{state.face}</span>)}
-    {half('bottom', <><span className="old-glyph">{state.animating ? state.previous : ''}</span><span className="new-glyph">{state.face}</span></>)}
+    {half('top', <span>{draw(state.face)}</span>)}
+    {half('bottom', <><span className="old-glyph">{state.animating ? draw(state.previous) : ''}</span><span className="new-glyph">{draw(state.face)}</span></>)}
     {state.animating && <span key={state.revision} className="flip-flap" onAnimationEnd={event => {
       if (event.target === event.currentTarget) done(state.revision);
     }}>
-      {half('top', <span>{state.previous}</span>, 'flap-front')}
-      {half('bottom', <span>{state.face}</span>, 'flap-back')}
+      {half('top', <span>{draw(state.previous)}</span>, 'flap-front')}
+      {half('bottom', <span>{draw(state.face)}</span>, 'flap-back')}
     </span>}
   </span>;
 });
 
+// A card at rest, for previews (the theme tiles).
+export function StaticCard({ char, glyph = 'text' }) {
+  return <span className="clock-character" aria-hidden="true">
+    <span className="flip-half flip-top"><span><Glyph char={char} mode={glyph} /></span></span>
+    <span className="flip-half flip-bottom"><span className="new-glyph"><Glyph char={char} mode={glyph} /></span></span>
+  </span>;
+}
