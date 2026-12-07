@@ -37,6 +37,8 @@ export const DEFAULTS = {
   flipRoll: true, // at start and after a time jump, digits roll through to their value
   flipSound: false, // a synthesized clack when a flap lands
   flipVolume: 0.5, // 0-1
+  flipVoice: "tick", // one of FLIP_VOICES
+  flipOutput: "", // Linux: the PulseAudio sink flip sounds play on; "" = the system default
 };
 export type SettingKey = keyof typeof DEFAULTS;
 
@@ -86,6 +88,8 @@ export const ATOMS = {
   FLIP_ROLL: setting("flipRoll"),
   FLIP_SOUND: setting("flipSound"),
   FLIP_VOLUME: setting("flipVolume"),
+  FLIP_VOICE: setting("flipVoice"),
+  FLIP_OUTPUT: setting("flipOutput"),
   WEATHER_ICONS: setting("weatherIcons"),
   SIDE_WEATHER: setting("sideWeather"),
   SIDE_WEATHER_POSITION: setting("sideWeatherPosition"),

@@ -154,4 +154,16 @@ export const SETTINGS_KEYS = [
   "flipRoll",
   "flipSound",
   "flipVolume",
+  "flipVoice",
 ];
+
+// Flip sound voices (synthesized in flipVoices.js), in the order the settings show them.
+export const FLIP_VOICES = [
+  { id: "tick", name: "Tick", hint: "Crisp, no bass" },
+  { id: "card", name: "Card", hint: "Papery flap" },
+  { id: "soft", name: "Soft", hint: "Muted pat" },
+  { id: "wood", name: "Wood", hint: "Small wooden tok" },
+  { id: "watch", name: "Watch", hint: "Tiny double tick" },
+  { id: "board", name: "Split-flap", hint: "Station board flutter" },
+  { id: "clack", name: "Clack", hint: "The first one, fuller" },
+] as const;

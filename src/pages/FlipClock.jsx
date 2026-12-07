@@ -1,6 +1,7 @@
 import '../styles/flipclockstyles.css';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import FlipCharacter from '../Flip';
+import { routeSound } from '../flipSound';
 import { useAtomValue } from 'jotai';
 import { ATOMS } from './atoms';
 import dayjs from 'dayjs';
@@ -101,6 +102,10 @@ export default function FlipClock({ format, secondRowTimeFormat, ready = true })
   const rollSetting = useAtomValue(ATOMS.FLIP_ROLL);
   const sound = useAtomValue(ATOMS.FLIP_SOUND);
   const volume = useAtomValue(ATOMS.FLIP_VOLUME);
+  const voice = useAtomValue(ATOMS.FLIP_VOICE);
+  const output = useAtomValue(ATOMS.FLIP_OUTPUT);
+  // Opens (or closes) the sound output ahead of the first flip, so nothing has to wake up for it.
+  useEffect(() => { routeSound(sound, output); }, [sound, output]);
   const containerRef = useRef(null);
   // Publish the box's shorter border-box side so the rounding % is relative to the box itself.
   useLayoutEffect(() => {
@@ -139,7 +144,7 @@ export default function FlipClock({ format, secondRowTimeFormat, ready = true })
         return <span className="flip-segment" key={`${index}-flip`}>
           {texts[index].map((char, charIndex) => separatorString.includes(char)
             ? <span className="tick-text-inline" key={`${charIndex}-text`}>{char}</span>
-            : <FlipCharacter key={`${charIndex}-flip`} value={char} roll={roll} volume={flipVolume}
+            : <FlipCharacter key={`${charIndex}-flip`} value={char} roll={roll} volume={flipVolume} voice={voice}
               delay={ripple ? --cardsLeft * RIPPLE_MS : 0} />)}
         </span>;
       }

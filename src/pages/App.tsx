@@ -7,8 +7,9 @@ import { CheckMenuItem, Menu, MenuItem, Submenu } from '@tauri-apps/api/menu';
 import { enable, disable, isEnabled } from '@tauri-apps/plugin-autostart';
 import { saveWindowState, StateFlags, restoreStateCurrent } from '@tauri-apps/plugin-window-state';
 import { ATOMS } from './atoms';
-import { SCALE_OPTIONS } from '../definitions';
+import { FLIP_VOICES, SCALE_OPTIONS } from '../definitions';
 import { stepScale } from '../settingsTools';
+import { previewFlap } from '../flipSound';
 import { getDefaultStore, useAtomValue } from 'jotai';
 
 const report = (error: unknown) => console.error('Window operation failed:', error);
@@ -21,7 +22,10 @@ async function toggleAutostart() {
   store.set(ATOMS.AUTOSTART, !on);
 }
 
-type ContextMenu = { menu: Menu; dateRow: CheckMenuItem; weather: CheckMenuItem; startup: CheckMenuItem; taskbar: CheckMenuItem; top: CheckMenuItem; lock: CheckMenuItem; sizes: CheckMenuItem[] };
+type ContextMenu = { menu: Menu; dateRow: CheckMenuItem; weather: CheckMenuItem; sound: CheckMenuItem; voices: CheckMenuItem[]; startup: CheckMenuItem; taskbar: CheckMenuItem; top: CheckMenuItem; lock: CheckMenuItem; sizes: CheckMenuItem[] };
+
+// One flap with the current sound settings, on their output.
+const hearSound = () => previewFlap({ voice: store.get(ATOMS.FLIP_VOICE), volume: store.get(ATOMS.FLIP_VOLUME), output: store.get(ATOMS.FLIP_OUTPUT) }).catch(report);
 // Built once and reused; actions read the store at click time, never render-time closures.
 async function buildContextMenu(): Promise<ContextMenu> {
   const settings = await MenuItem.new({ text: 'Styling', action: () => { invoke('open_stylingmenu_window').catch(report); } });
@@ -33,6 +37,18 @@ async function buildContextMenu(): Promise<ContextMenu> {
     action: () => store.set(ATOMS.SECOND_ROW_ENABLED, !store.get(ATOMS.SECOND_ROW_ENABLED)) });
   const weather = await CheckMenuItem.new({ text: 'Show Weather', checked: false,
     action: () => store.set(ATOMS.SIDE_WEATHER, !store.get(ATOMS.SIDE_WEATHER)) });
+  const sound = await CheckMenuItem.new({ text: 'Flip Sound', checked: false, action: () => {
+    const on = !store.get(ATOMS.FLIP_SOUND);
+    store.set(ATOMS.FLIP_SOUND, on);
+    if (on) hearSound();
+  } });
+  // Picking a sound turns sound on and plays it once.
+  const voices = await Promise.all(FLIP_VOICES.map(({ id, name }) => CheckMenuItem.new({ text: name, checked: false, action: () => {
+    store.set(ATOMS.FLIP_VOICE, id);
+    store.set(ATOMS.FLIP_SOUND, true);
+    hearSound();
+  } })));
+  const voice = await Submenu.new({ text: 'Sound', items: voices });
   const startup = await CheckMenuItem.new({ text: 'Start on login', checked: false, action: () => { toggleAutostart().catch(report); } });
   const taskbar = await CheckMenuItem.new({ text: 'Hide in Taskbar', checked: false,
     action: () => store.set(ATOMS.HIDE_IN_TASKBAR, !store.get(ATOMS.HIDE_IN_TASKBAR)) });
@@ -45,8 +61,8 @@ async function buildContextMenu(): Promise<ContextMenu> {
     saveWindowState(StateFlags.POSITION).catch(report)
       .finally(() => { getCurrentWindow().close().catch(report); });
   } });
-  const menu = await Menu.new({ items: [settings, size, dateRow, weather, startup, taskbar, top, lock, exit] });
-  return { menu, dateRow, weather, startup, taskbar, top, lock, sizes };
+  const menu = await Menu.new({ items: [settings, size, dateRow, weather, sound, voice, startup, taskbar, top, lock, exit] });
+  return { menu, dateRow, weather, sound, voices, startup, taskbar, top, lock, sizes };
 }
 
 function App() {
@@ -187,6 +203,8 @@ function App() {
       await Promise.all([
         built.dateRow.setChecked(store.get(ATOMS.SECOND_ROW_ENABLED)),
         built.weather.setChecked(store.get(ATOMS.SIDE_WEATHER)),
+        built.sound.setChecked(store.get(ATOMS.FLIP_SOUND)),
+        ...built.voices.map((item, index) => item.setChecked(FLIP_VOICES[index].id === store.get(ATOMS.FLIP_VOICE))),
         built.startup.setChecked(autostart),
         built.taskbar.setChecked(store.get(ATOMS.HIDE_IN_TASKBAR)),
         built.top.setChecked(store.get(ATOMS.ALWAYS_ON_TOP)),

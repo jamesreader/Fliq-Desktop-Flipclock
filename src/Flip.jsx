@@ -28,8 +28,8 @@ function initial(value, roll) {
 }
 
 // One split-flap card. roll: digits roll through to a new value; delay: ms before the flip starts (ripple);
-// volume: flap sound level, 0 = silent.
-export default memo(function Flip({ value, roll = false, delay = 0, volume = 0 }) {
+// volume: flap sound level, 0 = silent; voice: which sound (FLIP_VOICES).
+export default memo(function Flip({ value, roll = false, delay = 0, volume = 0, voice }) {
   const [state, setState] = useState(() => initial(value, roll));
   const next = advance(state, value, roll);
   if (next !== state) setState(next);
@@ -38,7 +38,7 @@ export default memo(function Flip({ value, roll = false, delay = 0, volume = 0 }
 
   useEffect(() => {
     if (!state.animating) return undefined;
-    flapSound({ land: (wait + ms * LAND_AT) / 1000, settle: ms * (1 - LAND_AT) / 1000, volume, light: state.kind === 'roll' });
+    flapSound({ land: (wait + ms * LAND_AT) / 1000, settle: ms * (1 - LAND_AT) / 1000, volume, voice, light: state.kind === 'roll' });
     // animationend can be lost (an animation suspended while the window is hidden): finish anyway.
     const fallback = setTimeout(() => done(state.revision), wait + ms + 400);
     return () => clearTimeout(fallback);
@@ -57,3 +57,4 @@ export default memo(function Flip({ value, roll = false, delay = 0, volume = 0 }
     </span>}
   </span>;
 });
+

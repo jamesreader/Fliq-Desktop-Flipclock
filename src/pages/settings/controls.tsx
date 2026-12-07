@@ -81,16 +81,16 @@ export function ColorField({ label, atom, description }: { label: string; atom: 
 }
 
 type SliderFieldProps = {
-  label: string; value: number; onChange: (value: number) => void;
+  label: string; value: number; onChange: (value: number) => void; onChangeEnd?: (value: number) => void;
   min?: number; max?: number; unit?: string; disabled?: boolean;
 };
-export function SliderField({ label, value, onChange, min = 0, max = 100, unit = '', disabled }: SliderFieldProps) {
+export function SliderField({ label, value, onChange, onChangeEnd, min = 0, max = 100, unit = '', disabled }: SliderFieldProps) {
   return <Stack gap={6}>
     <Group justify="space-between" wrap="nowrap">
       <Text size="sm" fw={500} c={disabled ? 'dimmed' : undefined}>{label}</Text>
       <Text size="sm" c="dimmed">{value}{unit}</Text>
     </Group>
-    <Slider value={value} onChange={onChange} min={min} max={max} disabled={disabled}
+    <Slider value={value} onChange={onChange} onChangeEnd={onChangeEnd} min={min} max={max} disabled={disabled}
       label={null} aria-label={label} />
   </Stack>;
 }

@@ -1,4 +1,4 @@
-import { SCALE_OPTIONS } from './definitions';
+import { FLIP_VOICES, SCALE_OPTIONS } from './definitions';
 
 const numericRanges = {
   clockPadding: [0, 100], clockTextSize: [5, 100], flipcardRounded: [0, 100], boxRounded: [0, 100],
@@ -23,6 +23,8 @@ export function validSetting(key, value) {
   if (key === 'lang') return languages.has(value);
   if (key === 'weatherUnit') return value === 'C' || value === 'F';
   if (key === 'sideWeatherPosition') return value === 'left' || value === 'right';
+  if (key === 'flipVoice') return FLIP_VOICES.some(voice => voice.id === value);
+  if (key === 'flipOutput') return typeof value === 'string' && value.length <= 512;
   if (stringKeys.has(key)) return typeof value === 'string' && value.length <= 4096;
   return false;
 }

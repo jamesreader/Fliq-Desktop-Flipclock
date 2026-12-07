@@ -3,6 +3,44 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::Manager;
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
+#[cfg(target_os = "linux")]
+mod sound;
+
+// Elsewhere the page plays its flip sounds through Web Audio, on the system's output.
+#[cfg(not(target_os = "linux"))]
+mod sound {
+    pub type Outputs = ();
+    const NONE: &str = "the app plays no sound itself on this system";
+    pub fn init(_: tauri::AppHandle) {}
+    pub fn outputs() -> Result<Outputs, String> {
+        Err(NONE.into())
+    }
+    pub fn use_output(_: bool, _: String) -> Result<(), String> {
+        Err(NONE.into())
+    }
+    pub fn play(_: Vec<f32>, _: f64) -> Result<(), String> {
+        Err(NONE.into())
+    }
+}
+
+/// The outputs flip sounds can go to, and the system default.
+#[tauri::command]
+async fn sound_outputs() -> Result<sound::Outputs, String> {
+    sound::outputs()
+}
+
+/// Flip sounds on or off, and their output ("" for the system default).
+#[tauri::command]
+async fn sound_use(on: bool, output: String) -> Result<(), String> {
+    sound::use_output(on, output)
+}
+
+/// One flip sound from the page: 16-bit mono samples, heard `at` seconds from now.
+#[tauri::command]
+async fn sound_play(at: f64, samples: Vec<i16>) -> Result<(), String> {
+    sound::play(samples.into_iter().map(|sample| f32::from(sample) / 32767.0).collect(), at)
+}
+
 // WebKitGTK paces page rendering near 60 fps by default. On a 144 Hz screen those 60 frames land on
 // alternating 2- and 3-vblank intervals, which reads as judder in the flip. Ask it to follow the display.
 // (WebKitFeature arrived in WebKitGTK 2.42, after the webkit2gtk bindings, hence the declarations.)
@@ -121,6 +159,7 @@ pub fn run() {
         // The clock starts hidden and shows itself once it is sized and in place (App.tsx). If the page
         // never gets that far, show the window anyway rather than leave an invisible app running.
         .setup(|app| {
+            sound::init(app.handle().clone());
             #[cfg(target_os = "linux")]
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.with_webview(|webview| {
@@ -144,7 +183,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![open_stylingmenu_window])
+        .invoke_handler(tauri::generate_handler![open_stylingmenu_window, sound_outputs, sound_use, sound_play])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

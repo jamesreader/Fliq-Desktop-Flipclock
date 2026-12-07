@@ -26,3 +26,5 @@ tauri-plugin-single-instance = "2"
 # The version wry already uses: only to reach WebKitGTK settings the bindings predate (lib.rs).
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit2gtk = "2.0.2"
+# Flip sounds through PulseAudio/PipeWire, opened at run time so a system without it still starts (sound.rs).
+libloading = "0.8"

@@ -1,7 +1,11 @@
-import { Accordion, Badge, Box, SegmentedControl, SimpleGrid, Stack, Switch, Text, UnstyledButton } from '@mantine/core';
+import { useEffect, useState } from 'react';
+import { Accordion, Badge, Box, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text, UnstyledButton } from '@mantine/core';
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { useAtom, useAtomValue } from 'jotai';
 import { ATOMS } from '../atoms';
-import { SCALE_OPTIONS, THEMES, type Theme } from '../../definitions';
+import { FLIP_VOICES, SCALE_OPTIONS, THEMES, type Theme } from '../../definitions';
+import { previewFlap } from '../../flipSound';
 import { activeThemeId, applyTheme, findTheme } from '../../settingsTools';
 import { AtomSlider, ColorField, Section, SliderField } from './controls';
 
@@ -28,6 +32,53 @@ function ThemeTile({ theme, active, showBackground }: { theme: Theme; active: bo
   </UnstyledButton>;
 }
 
+type Voice = typeof FLIP_VOICES[number];
+function VoiceTile({ voice, active, disabled, onPick }: { voice: Voice; active: boolean; disabled: boolean; onPick: () => void }) {
+  return <UnstyledButton onClick={onPick} disabled={disabled} aria-pressed={active} aria-label={`${voice.name} sound`}
+    style={{ borderRadius: 8, padding: '6px 8px', opacity: disabled ? .45 : 1, cursor: disabled ? 'default' : 'pointer',
+      outline: active ? '2px solid var(--mantine-color-teal-filled)' : '1px solid var(--mantine-color-default-border)',
+      outlineOffset: active ? 0 : -1 }}>
+    <Text size="sm" fw={active ? 600 : 500} lh={1.3}>{voice.name}</Text>
+    <Text size="xs" c="dimmed" lh={1.25}>{voice.hint}</Text>
+  </UnstyledButton>;
+}
+
+type Outputs = { default: string; outputs: { name: string; label: string }[] };
+const DEFAULT_OUTPUT = '@default';
+const LABELS_KEY = 'flipOutputLabels'; // names of outputs seen before, for one that is unplugged now
+const knownLabels = (): Record<string, string> => {
+  try { return JSON.parse(localStorage.getItem(LABELS_KEY) ?? '{}') ?? {}; } catch { return {}; }
+};
+
+// Where flip sounds play. Only where the app plays them itself (Linux); elsewhere it is the system's output.
+function OutputSelect({ output, disabled, onChange }: { output: string; disabled: boolean; onChange: (output: string) => void }) {
+  const [list, setList] = useState<Outputs | null>(null);
+  useEffect(() => {
+    let live = true;
+    const load = () => invoke<Outputs>('sound_outputs').then(next => {
+      if (!live) return;
+      setList(next);
+      const labels = knownLabels();
+      next.outputs.forEach(({ name, label }) => { labels[name] = label; });
+      localStorage.setItem(LABELS_KEY, JSON.stringify(labels));
+    }, () => { if (live) setList(null); });
+    load();
+    // Outputs come and go (a monitor switched off, headphones plugged in): keep the list current.
+    const stop = listen('sound-outputs-changed', () => { load(); }).catch(() => null);
+    return () => { live = false; stop.then(unlisten => unlisten?.()); };
+  }, []);
+  if (!list) return null;
+  const fallback = list.outputs.find(({ name }) => name === list.default);
+  const data = [{ value: DEFAULT_OUTPUT, label: fallback ? `System default (${fallback.label})` : 'System default' },
+    ...list.outputs.map(({ name, label }) => ({ value: name, label }))];
+  if (output && !list.outputs.some(({ name }) => name === output)) {
+    data.push({ value: output, label: `${knownLabels()[output] ?? 'Chosen output'} (not connected)` });
+  }
+  return <Select label="Output" description="Only this output plays them; while it is off, the clock stays quiet"
+    data={data} value={output || DEFAULT_OUTPUT} allowDeselect={false} disabled={disabled}
+    onChange={value => { if (value) onChange(value === DEFAULT_OUTPUT ? '' : value); }} />;
+}
+
 export default function AppearanceTab() {
   const [scale, setScale] = useAtom(ATOMS.CLOCK_SCALE);
   const [shade, setShade] = useAtom(ATOMS.FLIP_SHADE);
@@ -37,6 +88,10 @@ export default function AppearanceTab() {
   const [roll, setRoll] = useAtom(ATOMS.FLIP_ROLL);
   const [sound, setSound] = useAtom(ATOMS.FLIP_SOUND);
   const [volume, setVolume] = useAtom(ATOMS.FLIP_VOLUME);
+  const [voice, setVoice] = useAtom(ATOMS.FLIP_VOICE);
+  const [output, setOutput] = useAtom(ATOMS.FLIP_OUTPUT);
+  const hear = (changes: Partial<{ voice: string; volume: number; output: string }>) =>
+    previewFlap({ voice, volume, output, ...changes }).catch(() => {});
   const values = {
     boxBackgroundColor: useAtomValue(ATOMS.BOX_BACKGROUND), flipCardBackground: useAtomValue(ATOMS.FLIPCARD_BACKGROUND),
     clockTextColor: useAtomValue(ATOMS.CLOCK_TEXT_COLOR), clockSeparatorColor: useAtomValue(ATOMS.CLOCK_SEPARATOR_COLOR),
@@ -69,9 +124,19 @@ export default function AppearanceTab() {
         checked={ripple} onChange={event => setRipple(event.currentTarget.checked)} />
       <Switch label="Roll into place" description="At start, and when the time jumps, digits roll through to their value"
         checked={roll} onChange={event => setRoll(event.currentTarget.checked)} />
-      <Switch label="Flip sound" description="A soft clack as each flap lands"
-        checked={sound} onChange={event => setSound(event.currentTarget.checked)} />
-      <SliderField label="Volume" value={Math.round(volume * 100)} onChange={value => setVolume(value / 100)} unit="%" disabled={!sound} />
+      <Switch label="Flip sound" description="A small sound as each flap lands (also in the clock's right-click menu)"
+        checked={sound} onChange={event => {
+          const on = event.currentTarget.checked;
+          setSound(on);
+          if (on) hear({});
+        }} />
+      <SimpleGrid cols={4} spacing="xs" verticalSpacing="xs">
+        {FLIP_VOICES.map(item => <VoiceTile key={item.id} voice={item} active={item.id === voice} disabled={!sound}
+          onPick={() => { setVoice(item.id); hear({ voice: item.id }); }} />)}
+      </SimpleGrid>
+      <SliderField label="Volume" value={Math.round(volume * 100)} onChange={value => setVolume(value / 100)}
+        onChangeEnd={value => hear({ volume: value / 100 })} unit="%" disabled={!sound} />
+      <OutputSelect output={output} disabled={!sound} onChange={next => { setOutput(next); hear({ output: next }); }} />
     </Section>
 
     <Section title="Shape">
