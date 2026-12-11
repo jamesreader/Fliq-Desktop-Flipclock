@@ -30,6 +30,7 @@ Built with [React](https://reactjs.org/) and [Tauri v2](https://v2.tauri.app/), 
 
 - 🌤️ **Weather & Sun Data**  
   - Live weather info via [wttr.in](https://wttr.in)
+  - Optional US temperatures from the nearest [National Weather Service](https://www.weather.gov/documentation/services-web-api) station
   - Sunrise and sunset times via [sunrise-sunset.org](https://sunrise-sunset.org/api)
   - Updates automatically in the background
 
@@ -67,6 +68,7 @@ Fliq is built on the shoulders of great open-source projects:
 - [Mantine](https://github.com/mantinedev/mantine) – Modern React UI components.
 - [Jotai](https://github.com/pmndrs/jotai) – Minimalist global state management.
 - [wttr.in](https://github.com/chubin/wttr.in) – Weather data via HTTP (no API key required).
+- [api.weather.gov](https://www.weather.gov/documentation/services-web-api) – US station observations (no API key required).
 - [sunrise-sunset.org](https://sunrise-sunset.org/api) – Free sunrise & sunset time API.
 
 ---

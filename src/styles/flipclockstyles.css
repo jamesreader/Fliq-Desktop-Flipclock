@@ -52,6 +52,51 @@
   font-variant-numeric: tabular-nums;
 }
 .weather-icon { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -.28em; overflow: visible; }
+
+/* Weather icon motion: the wi-* parts of WeatherIcon.jsx, while "Animated icons" is on (.weather-animated).
+   Small and slow on purpose: it sits beside a clock you glance at. CSS px here are icon units (viewBox 32).
+   steps() holds each pose for about 1/6 s (1/10 s for falling rain and hail): every frame of motion
+   re-renders the box's drop shadow, and at the display's full rate that cost more than the clock itself. */
+.weather-icon [class*="wi-"] { transform-box: fill-box; transform-origin: center; }
+/* Its own layer, like the flip cards: otherwise WebKitGTK repaints the moving parts under the box's
+   drop-shadow filter and leaves stale copies on the transparent window. */
+.weather-animated .weather-icon { will-change: transform; }
+.weather-animated .wi-rays { animation: wi-spin 40s steps(240) infinite; }
+.weather-animated .wi-disc { animation: wi-pulse 5s steps(30) infinite; }
+.weather-animated .wi-rock { animation: wi-rock 8s steps(48) infinite alternate; }
+.weather-animated .wi-drift { animation: wi-drift 7s steps(42) infinite alternate; }
+.weather-animated .wi-drop { animation: wi-fall 1.1s steps(11) infinite; }
+.weather-animated .wi-hail { animation: wi-fall .9s steps(9) infinite; }
+.weather-animated .wi-flake { animation: wi-snow 3.6s steps(22) infinite; }
+.weather-animated .wi-bolt { animation: wi-flash 4s steps(40) infinite; }
+.weather-animated .wi-mist { animation: wi-mist 7s steps(42) infinite alternate; }
+.weather-animated .wi-glow { animation: wi-glow 3s steps(18) infinite alternate; }
+.weather-animated .wi-rise { animation: wi-rise 2.4s steps(15) infinite; }
+.weather-animated .wi-sink { animation: wi-sink 2.4s steps(15) infinite; }
+.weather-animated .wi-mercury { transform-origin: center bottom; animation: wi-mercury 6s steps(36) infinite alternate; }
+@keyframes wi-spin { to { transform: rotate(360deg); } }
+@keyframes wi-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+@keyframes wi-rock { from { transform: rotate(-8deg); } to { transform: rotate(6deg); } }
+@keyframes wi-drift { from { transform: translateX(-1px); } to { transform: translateX(1.2px); } }
+/* Drops and hail start hidden behind the cloud, fall clear of it and fade. */
+@keyframes wi-fall {
+  0% { transform: translateY(-4px); opacity: 0; }
+  25%, 80% { opacity: 1; }
+  100% { transform: translateY(2px); opacity: 0; }
+}
+@keyframes wi-snow {
+  0% { transform: translate(0, -4px) rotate(0deg); opacity: 0; }
+  20%, 85% { opacity: 1; }
+  50% { transform: translate(.8px, -1px) rotate(45deg); }
+  100% { transform: translate(-.4px, 2px) rotate(90deg); opacity: 0; }
+}
+/* A quick double flicker now and then. */
+@keyframes wi-flash { 0%, 62%, 70%, 76%, 100% { opacity: 1; } 66%, 73% { opacity: .15; } }
+@keyframes wi-mist { from { transform: translateX(-1.5px); } to { transform: translateX(1.5px); } }
+@keyframes wi-glow { from { opacity: .5; } to { opacity: 1; } }
+@keyframes wi-rise { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+@keyframes wi-sink { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.5px); } }
+@keyframes wi-mercury { from { transform: scaleY(.85); } to { transform: scaleY(1); } }
 .fixed-digit { display: inline-block; width: 1ch; text-align: center; }
 .tick-text-inline { position: relative; top: var(--flip-nudge, 0); color: var(--seperator-color); font-family: var(--flip-font, var(--text-font)); white-space: pre; text-shadow: var(--separator-glow, none); }
 .clock-character {
@@ -300,6 +345,7 @@
   .flip-flap, .flip-flap > .flip-half, .flip-half::before, .flipping > .flip-bottom > span {
     animation-duration: .001ms !important; animation-delay: 0s !important;
   }
+  .weather-icon [class*="wi-"] { animation: none !important; }
 }
 
 /* Optional "hover" shadow: follows the cards and text (or the panel when it is shown).

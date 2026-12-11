@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { fetchWeather, readWeatherCache, weatherKey, WEATHER_CACHE_KEY, WEATHER_TTL } from './weather';
 
-export default function useWeather(enabled, location, language) {
-  const key = weatherKey(location, language);
+export default function useWeather(enabled, location, language, source = 'wttr') {
+  const key = weatherKey(location, language, source);
   const [snapshot, setSnapshot] = useState(() => readWeatherCache(localStorage, key));
   useEffect(() => {
     if (!enabled) return;
@@ -17,7 +17,7 @@ export default function useWeather(enabled, location, language) {
       timeout = setTimeout(() => controller.abort(), 15000);
       let delay = WEATHER_TTL;
       try {
-        const result = await fetchWeather(location, language, controller.signal);
+        const result = await fetchWeather(location, language, controller.signal, fetch, Date.now(), source);
         if (!disposed) {
           setSnapshot(result);
           try { localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(result)); } catch { /* cache is optional */ }
@@ -39,6 +39,6 @@ export default function useWeather(enabled, location, language) {
       clearTimeout(timeout);
       controller?.abort();
     };
-  }, [enabled, key, location, language]);
+  }, [enabled, key, location, language, source]);
   return enabled && snapshot?.key === key ? snapshot : null;
 }

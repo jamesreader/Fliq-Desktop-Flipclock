@@ -26,11 +26,13 @@ export const DEFAULTS = {
   secondRowGap: 9, // px, before clockScale
   weatherLocation: "", // empty = automatic
   weatherUnit: "C",
+  weatherSource: "wttr", // "wttr" | "nws": where temperatures come from (WEATHER_SOURCES)
   clockScale: 1, // one of SCALE_OPTIONS
   flipShade: 0.25, // bottom-half shade opacity 0-1
   showBackground: false, // off = fully transparent behind the cards
   dropShadow: true, // the clock casts a shadow on whatever is behind it
   weatherIcons: true, // colorful drawn icons instead of emoji in $WEATHER
+  weatherAnimated: true, // the drawn icons move gently (rays turn, rain falls); off with reduced motion
   sideWeather: true, // icon over temperature, beside the main clock row
   sideWeatherPosition: "left", // "left" | "right" of the main clock row
   flipRipple: true, // digits that change together flip right to left, like a carry
@@ -81,6 +83,8 @@ export const ATOMS = {
   SECOND_ROW_GAP: setting("secondRowGap"),
   WEATHER_LOCATION: setting("weatherLocation"),
   WEATHER_UNIT: setting("weatherUnit"),
+  WEATHER_SOURCE: setting("weatherSource"),
+  WEATHER_ANIMATED: setting("weatherAnimated"),
   CLOCK_SCALE: setting("clockScale"),
   FLIP_SHADE: setting("flipShade"),
   SHOW_BACKGROUND: setting("showBackground"),
