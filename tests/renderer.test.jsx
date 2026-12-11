@@ -150,6 +150,13 @@ it('draws a colorful icon for weather when icons are on, emoji when off', async 
   expect(holder.querySelector('svg').getAttribute('aria-label')).toBe('rain');
   act(() => iconRoot.unmount());
 });
+it('animates weather icons unless turned off', () => {
+  render('$FLIPTIME(HH)');
+  const box = () => container.querySelector('#flipclock-container');
+  expect(box().classList.contains('weather-animated')).toBe(true);
+  act(() => store.set(ATOMS.WEATHER_ANIMATED, false));
+  expect(box().classList.contains('weather-animated')).toBe(false);
+});
 it('puts the weather badge on the left by default and on the right when chosen', () => {
   act(() => store.set(ATOMS.SIDE_WEATHER, true));
   render('$FLIPTIME(HH)');

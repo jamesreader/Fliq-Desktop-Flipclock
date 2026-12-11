@@ -12,6 +12,11 @@ export const LOCALE_OPTIONS: { code: string; name: string }[] = [
   { code: "pl", name: "Polski" },
 ];
 
+export const WEATHER_SOURCE_OPTIONS: { value: string; label: string }[] = [
+  { value: 'wttr', label: 'wttr.in (worldwide, model estimate)' },
+  { value: 'nws', label: 'National Weather Service (US, nearest station)' },
+];
+
 export const TEMPERATURE_UNIT_OPTIONS: { value: string; label: string }[] = [
   { value: 'C', label: 'Celsius (°C)' },
   { value: 'F', label: 'Fahrenheit (°F)' },
@@ -174,11 +179,13 @@ export const SETTINGS_KEYS = [
   "secondRowGap",
   "weatherLocation",
   "weatherUnit",
+  "weatherSource",
   "clockScale",
   "flipShade",
   "showBackground",
   "dropShadow",
   "weatherIcons",
+  "weatherAnimated",
   "sideWeather",
   "sideWeatherPosition",
   "flipRipple",

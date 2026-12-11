@@ -36,6 +36,9 @@ describe('clock scale and shade settings', () => {
     expect(DEFAULTS.showBackground).toBe(false);
     expect(validSetting('showBackground', 'yes')).toBe(false);
     expect(SETTINGS_KEYS).not.toContain('autostart');
+    expect(SETTINGS_KEYS).toContain('weatherSource');
+    expect(validSetting('weatherSource', 'nws')).toBe(true);
+    expect(validSetting('weatherSource', 'owm')).toBe(false);
     expect(SETTINGS_KEYS).not.toContain('backgroundBlur');
   });
 });

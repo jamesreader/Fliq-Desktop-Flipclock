@@ -53,12 +53,17 @@ function WeatherText({ field, snapshot, unit, now, language, icons }) {
 }
 
 // Icon stacked over the temperature, sized from the main clock row.
-function SideWeather({ snapshot, unit, now, icons }) {
+function SideWeather({ snapshot, unit, now, icons, language }) {
   const current = snapshot?.current;
   const english = current?.weatherDesc?.[0]?.value;
   const kind = current ? weatherKind(english, snapshot.sun, now) : 'thermometer';
   const temp = current?.[unit === 'C' ? 'temp_C' : 'temp_F'];
-  return <div className="side-weather" title={current ? english : 'Weather unavailable'}>
+  // Hovering names the station a National Weather Service reading came from, and when.
+  const station = snapshot?.station;
+  const observed = station ? `${station.name}, ${new Date(station.observedAt)
+    .toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit' })}` : null;
+  const title = current ? [english, observed].filter(Boolean).join(' · ') : 'Weather unavailable';
+  return <div className="side-weather" title={title}>
     {icons ? <WeatherIcon kind={kind} label={english} /> : <span className="side-weather-emoji">{WEATHER_EMOJI[kind]}</span>}
     <span className="side-weather-temp">{temp != null ? `${temp}°${unit}` : '–'}</span>
   </div>;
@@ -81,6 +86,7 @@ export default function FlipClock({ format, secondRowTimeFormat, ready = true })
   const showBackground = useAtomValue(ATOMS.SHOW_BACKGROUND);
   const dropShadow = useAtomValue(ATOMS.DROP_SHADOW);
   const weatherIcons = useAtomValue(ATOMS.WEATHER_ICONS);
+  const weatherAnimated = useAtomValue(ATOMS.WEATHER_ANIMATED);
   const sideWeather = useAtomValue(ATOMS.SIDE_WEATHER);
   const sideWeatherPosition = useAtomValue(ATOMS.SIDE_WEATHER_POSITION);
   const boxRadius = useAtomValue(ATOMS.BOX_RADIUS);
@@ -99,6 +105,7 @@ export default function FlipClock({ format, secondRowTimeFormat, ready = true })
   const textColor = useAtomValue(ATOMS.TEXT_COLOR);
   const location = useAtomValue(ATOMS.WEATHER_LOCATION);
   const weatherUnit = useAtomValue(ATOMS.WEATHER_UNIT);
+  const weatherSource = useAtomValue(ATOMS.WEATHER_SOURCE);
   const scale = useAtomValue(ATOMS.CLOCK_SCALE);
   const flipShade = useAtomValue(ATOMS.FLIP_SHADE);
   const ripple = useAtomValue(ATOMS.FLIP_RIPPLE);
@@ -127,7 +134,7 @@ export default function FlipClock({ format, secondRowTimeFormat, ready = true })
   const first = useMemo(() => parseTemplate(format), [format]);
   const second = useMemo(() => secondRowEnabled ? parseTemplate(secondRowTimeFormat) : [], [secondRowEnabled, secondRowTimeFormat]);
   const needsWeather = sideWeather || [...first, ...second].some(token => token.type === 'WEATHER');
-  const snapshot = useWeather(needsWeather, location, language);
+  const snapshot = useWeather(needsWeather, location, language, weatherSource);
   const [now, setNow] = useState(Date.now);
   useEffect(() => startClock(setNow), []);
   const date = dayjs(now).locale(language);
@@ -167,7 +174,7 @@ export default function FlipClock({ format, secondRowTimeFormat, ready = true })
     padding: dropShadow ? [.2, .3, .45].map(f => `${Math.round(unit * f * 10) / 10}px`).join(' ') : 0, '--shadow-unit': `${unit}px`,
   }}>
     <GlyphDefs />
-    <div id="flipclock-container" ref={containerRef} className={`finish-${finish}${showBackground ? ' with-panel' : ''}`} style={{
+    <div id="flipclock-container" ref={containerRef} className={`finish-${finish}${showBackground ? ' with-panel' : ''}${weatherAnimated ? ' weather-animated' : ''}`} style={{
       padding: `${clockPadding * scale}px`, backgroundColor: showBackground ? boxBgColor : 'transparent',
       // 100% = pill: half the shorter side, measured by the observer above.
       borderRadius: `calc(var(--box-min-side, 0px) * ${boxRadius / 200})`,
@@ -178,7 +185,7 @@ export default function FlipClock({ format, secondRowTimeFormat, ready = true })
     }}>
       <div id="flipclock-main" className={sideWeatherPosition === 'right' ? 'weather-right' : undefined}>
         <div id="flipclock">{renderLine(first)}</div>
-        {sideWeather && <SideWeather snapshot={snapshot} unit={weatherUnit} now={now} icons={weatherIcons} />}
+        {sideWeather && <SideWeather snapshot={snapshot} unit={weatherUnit} now={now} icons={weatherIcons} language={language} />}
       </div>
       {secondRowEnabled && <div id="flipclock-second-row" style={{ marginTop: secondRowGap * scale }}>{renderLine(second)}</div>}
     </div>
